@@ -8,10 +8,9 @@ use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use App\Mail\BookingConfirmed;
-use App\Mail\NewOnlineBooking;
+use App\Payments\Payments;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -43,6 +42,8 @@ class PublicBookingController extends Controller
             'open' => $tenant->isActive(),
             'slots' => $court && $tenant->isActive() ? $this->slotsFor($tenant, $court, $date) : [],
             'maxDays' => config('booking.max_days_ahead'),
+            'online' => Payments::enabled(),
+            'testMode' => Payments::isDummy(),
         ]);
     }
 
@@ -71,7 +72,9 @@ class PublicBookingController extends Controller
             throw ValidationException::withMessages(['hours' => 'That runs past closing time.']);
         }
 
-        $booking = DB::transaction(function () use ($tenant, $data, $start, $end) {
+        $gateway = Payments::gateway();
+
+        $booking = DB::transaction(function () use ($tenant, $data, $start, $end, $gateway) {
             // Lock the court row so two players can't grab the same slot at once.
             $court = Court::withoutGlobalScopes()
                 ->where('tenant_id', $tenant->id)->where('is_active', true)
@@ -94,23 +97,27 @@ class PublicBookingController extends Controller
                 'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
                 'source' => 'online',
             ]);
+            // With online payment on, hold the slot as 'pending' until the player pays. Free courts skip checkout.
+            if ($gateway && $booking->total_cents > 0) {
+                $booking->fill([
+                    'status' => 'pending',
+                    'payment_status' => 'pending',
+                    'payment_ref' => Str::random(40),
+                    'hold_expires_at' => now()->addMinutes(config('payments.hold_minutes')),
+                ]);
+            }
             $booking->tenant_id = $tenant->id;
             $booking->save();
 
             return $booking;
         });
 
-        // Email is best-effort: a mail failure must never undo a confirmed booking.
-        try {
-            if ($booking->customer_email) {
-                Mail::to($booking->customer_email)->queue(new BookingConfirmed($booking));
-            }
-            if ($owners = $tenant->ownerEmails()) {
-                Mail::to($owners)->queue(new NewOnlineBooking($booking));
-            }
-        } catch (\Throwable $e) {
-            report($e);
+        if ($booking->status === 'pending') {
+            return redirect()->away($gateway->checkoutUrl($booking));
         }
+
+        // Pay-at-venue: confirmed straight away.
+        $booking->notifyConfirmed();
 
         return redirect()->route('public.confirmed', [$slug, $booking->id])->with('token_ok', $booking->id);
     }
@@ -130,7 +137,7 @@ class PublicBookingController extends Controller
     private function slotsFor(Tenant $tenant, Court $court, Carbon $date): array
     {
         $taken = Booking::withoutGlobalScopes()
-            ->where('court_id', $court->id)->where('status', 'confirmed')
+            ->where('court_id', $court->id)->holdsSlot()
             ->where('starts_at', '<', $date->copy()->endOfDay())
             ->where('ends_at', '>', $date->copy()->startOfDay())
             ->get();

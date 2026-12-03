@@ -19,7 +19,7 @@
                 <div class="p-4 flex justify-between items-center text-sm {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
                     <div>
                         <span class="text-gray-400">{{ $b->tenant->name }}</span> · {{ $b->court->name }} · {{ $b->customer_name }} {{ $b->customer_phone }}
-                        <div class="text-gray-500">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }} · {{ $b->source }}</div>
+                        <div class="text-gray-500">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }} · {{ $b->payment_status }} · {{ $b->source }}</div>
                     </div>
                     @if ($b->status === 'confirmed')
                         <form method="POST" action="{{ route('admin.bookings.cancel', $b->id) }}" onsubmit="return confirm('Cancel this booking?')">@csrf @method('DELETE')<button class="text-red-600">Cancel</button></form>

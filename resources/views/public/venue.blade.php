@@ -64,7 +64,11 @@
             </div>
             <x-input-error :messages="$errors->get('court_id')" />
             <x-primary-button>Book now</x-primary-button>
-            <p class="text-xs text-gray-500">Pay at the venue. Online payment isn't available yet.</p>
+            @if ($online)
+                <p class="text-xs text-gray-500">You'll pay securely on the next step. Your slot is held for {{ config('payments.hold_minutes') }} minutes.@if ($testMode) <strong>Test mode: no real money.</strong>@endif</p>
+            @else
+                <p class="text-xs text-gray-500">Pay at the venue.</p>
+            @endif
         </form>
     @endif
 </x-public-layout>

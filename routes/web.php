@@ -9,6 +9,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DummyPaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VenueSettingsController;
 use App\Http\Controllers\PublicBookingController;
@@ -41,6 +42,10 @@ Route::get('/v/{slug}', [PublicBookingController::class, 'show'])->name('public.
 Route::post('/v/{slug}', [PublicBookingController::class, 'store'])->middleware('throttle:10,1')->name('public.book');
 Route::get('/v/{slug}/confirmed/{booking}', [PublicBookingController::class, 'confirmed'])->name('public.confirmed');
 
+// Fake checkout (404s unless PAYMENT_DRIVER=dummy)
+Route::get('/pay/{ref}', [DummyPaymentController::class, 'show'])->name('pay.dummy');
+Route::post('/pay/{ref}', [DummyPaymentController::class, 'complete'])->middleware('throttle:20,1')->name('pay.dummy.complete');
+
 Route::middleware('auth')->group(function () {
     Route::get('/billing', [BillingController::class, 'show'])->name('billing');
     Route::post('/billing', [BillingController::class, 'activate'])->name('billing.activate');
@@ -56,6 +61,7 @@ Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
 
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
+    Route::patch('/bookings/{booking}/paid', [BookingController::class, 'markPaid'])->name('bookings.paid');
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 });
 
