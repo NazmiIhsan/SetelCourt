@@ -52,6 +52,7 @@ class DashboardController extends Controller
             'revenueToday' => $revenue($today, $today->copy()->endOfDay()),
             'revenueWeek' => $revenue(now()->startOfWeek(), now()->endOfWeek()),
             'revenueMonth' => $revenue(now()->startOfMonth(), now()->endOfMonth()),
+            'receivedMonth' => (int) Booking::where('status', 'confirmed')->where('payment_status', 'paid')->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('total_cents'),
             'utilization' => $openHours > 0 ? (int) round($bookedHours / $openHours * 100) : 0,
             'week' => $week,
             'weekMax' => max(1, $week->max('count')),

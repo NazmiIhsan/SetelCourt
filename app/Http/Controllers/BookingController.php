@@ -52,6 +52,16 @@ class BookingController extends Controller
         return back()->with('status', 'Booking confirmed.');
     }
 
+    /** Cash/transfer received at the venue. */
+    public function markPaid(Booking $booking): RedirectResponse
+    {
+        abort_unless($booking->status === 'confirmed' && $booking->payment_status === 'unpaid', 422);
+
+        $booking->update(['payment_status' => 'paid', 'paid_at' => now()]);
+
+        return back()->with('status', 'Marked as paid.');
+    }
+
     public function destroy(Booking $booking): RedirectResponse
     {
         $booking->cancel();

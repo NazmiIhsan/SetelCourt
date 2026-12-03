@@ -31,10 +31,19 @@
                 <div class="p-4 flex justify-between items-center {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
                     <div>
                         {{ $b->court->name }} · {{ $b->customer_name }}
-                        <div class="text-sm text-gray-500">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }}</div>
+                        <div class="text-sm text-gray-500">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}
+                            @if ($b->status === 'confirmed' || $b->payment_status === 'refunded')
+                                · <span class="{{ $b->payment_status === 'paid' ? 'text-green-700' : 'text-amber-700' }}">{{ $b->payment_status === 'unpaid' ? 'not paid yet' : $b->payment_status }}</span>
+                            @endif
+                        </div>
                     </div>
                     @if ($b->status === 'confirmed')
-                        <form method="POST" action="{{ route('bookings.destroy', $b) }}">@csrf @method('DELETE')<button class="text-red-600 text-sm">Cancel</button></form>
+                        <div class="flex gap-3">
+                            @if ($b->payment_status === 'unpaid')
+                                <form method="POST" action="{{ route('bookings.paid', $b) }}">@csrf @method('PATCH')<button class="text-green-700 text-sm">Mark paid</button></form>
+                            @endif
+                            <form method="POST" action="{{ route('bookings.destroy', $b) }}">@csrf @method('DELETE')<button class="text-red-600 text-sm">Cancel</button></form>
+                        </div>
                     @endif
                 </div>
             @empty

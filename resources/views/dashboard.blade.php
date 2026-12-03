@@ -29,7 +29,7 @@
             <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Upcoming bookings</div><div class="text-2xl mt-1">{{ $upcomingCount }}</div></div>
             <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Revenue today</div><div class="text-2xl mt-1">RM {{ number_format($revenueToday / 100, 2) }}</div></div>
             <div class="bg-white p-4 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this week</div><div class="text-2xl mt-1">RM {{ number_format($revenueWeek / 100, 2) }}</div></div>
-            <div class="bg-white p-4 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this month</div><div class="text-2xl mt-1">RM {{ number_format($revenueMonth / 100, 2) }}</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this month</div><div class="text-2xl mt-1">RM {{ number_format($revenueMonth / 100, 2) }}</div><div class="text-xs text-gray-500 mt-1">RM {{ number_format($receivedMonth / 100, 2) }} received so far</div></div>
         </div>
 
         <div class="grid lg:grid-cols-3 gap-6">
