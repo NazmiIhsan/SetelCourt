@@ -48,6 +48,11 @@ class Tenant extends Model
         return $this->hasMany(Court::class)->withoutGlobalScopes();
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->withoutGlobalScopes();
+    }
+
     public function maxCourts(): ?int
     {
         return config("plans.plans.{$this->plan}.max_courts");

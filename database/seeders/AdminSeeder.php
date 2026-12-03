@@ -4,21 +4,26 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class AdminSeeder extends Seeder
 {
     public function run(): void
     {
+        $email = config('admin.email');
+        $password = config('admin.password');
+
+        if (! $email || ! $password) {
+            $this->command?->warn('ADMIN_EMAIL / ADMIN_PASSWORD not set: no super admin created. Run `php artisan admin:create`.');
+
+            return;
+        }
+
         $admin = User::firstOrCreate(
-            ['email' => 'admin@setelcourt.com'],
-            [
-                'name' => 'Super Admin',
-                // 'phone' => '0123456789',
-                'password' => Hash::make('super@dmin'),
-            ]
+            ['email' => $email],
+            ['name' => 'Super Admin', 'password' => $password] // 'hashed' cast hashes it
         );
 
-        $admin->assignRole('super_admin');
+        $admin->assignRole(Role::findOrCreate('super_admin'));
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminVenueController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
@@ -47,6 +48,11 @@ Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
+});
+
+Route::middleware(['auth', 'verified', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/venues', [AdminVenueController::class, 'index'])->name('venues');
+    Route::patch('/venues/{tenant}', [AdminVenueController::class, 'update'])->name('venues.update');
 });
 
 require __DIR__ . '/auth.php';
