@@ -10,12 +10,12 @@
         <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
             <table class="w-full text-sm text-left">
                 <thead class="text-gray-500 border-b"><tr>
-                    <th class="p-3">Venue</th><th class="p-3">Plan</th><th class="p-3">Status</th><th class="p-3">Courts</th><th class="p-3">Bookings</th><th class="p-3"></th>
+                    <th class="p-3 text-left">Venue</th><th class="p-3 text-left">Plan</th><th class="p-3 text-left">Status</th><th class="p-3 text-left">Courts</th><th class="p-3 text-left">Bookings</th><th class="p-3 text-left"></th>
                 </tr></thead>
                 <tbody class="divide-y">
                 @foreach ($tenants as $t)
                     <tr>
-                        <td class="p-3"><a class="text-indigo-600" href="{{ route('public.venue', $t->slug) }}">{{ $t->name }}</a><div class="text-xs text-gray-400">{{ $t->slug }}</div></td>
+                        <td class="p-3"><a class="text-indigo-600" href="{{ route('admin.venues.show', $t) }}">{{ $t->name }}</a><div class="text-xs text-gray-400">{{ $t->slug }}</div></td>
                         <td class="p-3">{{ ucfirst($t->plan) }}</td>
                         <td class="p-3">{{ ucfirst($t->subscription_status) }}@if ($t->subscription_status === 'trialing' && $t->trial_ends_at)<div class="text-xs text-gray-400">ends {{ $t->trial_ends_at->toFormattedDateString() }}</div>@endif</td>
                         <td class="p-3">{{ $t->courts_count }}</td>

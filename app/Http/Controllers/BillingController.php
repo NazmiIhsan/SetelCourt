@@ -15,15 +15,15 @@ class BillingController extends Controller
 {
     public function show(Request $request): View
     {
-        return view('billing', ['tenant' => $request->user()->tenant, 'plans' => config('plans.plans')]);
+        return view('billing', ['tenant' => $request->user()->tenant, 'plans' => \App\Support\PlatformSettings::plans()]);
     }
 
     public function activate(Request $request): RedirectResponse
     {
         $tenant = $request->user()->tenant;
-        abort_unless($tenant && $request->user()->hasRole('tenant_owner'), 403);
+        abort_unless($tenant && $request->user()->hasRole('tenant_owner') && ! $request->session()->has('impersonator_id'), 403);
 
-        $data = $request->validate(['plan' => ['required', Rule::in(array_keys(config('plans.plans')))]]);
+        $data = $request->validate(['plan' => ['required', Rule::in(array_keys(\App\Support\PlatformSettings::plans()))]]);
         $tenant->update(['plan' => $data['plan'], 'subscription_status' => 'active']);
 
         return redirect()->route('dashboard')->with('status', 'Plan updated.');

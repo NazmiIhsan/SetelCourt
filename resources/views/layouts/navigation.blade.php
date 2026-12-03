@@ -15,16 +15,18 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                    <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
-                        {{ __('Dashboard') }}
-                    </x-nav-link>
                     @role('super_admin')
-                        <x-nav-link :href="route('admin.venues')" :active="request()->routeIs('admin.*')">All venues</x-nav-link>
+                        <x-nav-link :href="route('admin.venues')" :active="request()->routeIs('admin.venues*')">Venues</x-nav-link>
+                        <x-nav-link :href="route('admin.users')" :active="request()->routeIs('admin.users*')">Users</x-nav-link>
+                        <x-nav-link :href="route('admin.bookings')" :active="request()->routeIs('admin.bookings*')">Bookings</x-nav-link>
+                        <x-nav-link :href="route('admin.settings')" :active="request()->routeIs('admin.settings*')">Platform</x-nav-link>
+                    @else
+                        <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">{{ __('Dashboard') }}</x-nav-link>
+                        <x-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')">Bookings</x-nav-link>
+                        <x-nav-link :href="route('courts.index')" :active="request()->routeIs('courts.*')">Courts</x-nav-link>
+                        <x-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">Settings</x-nav-link>
+                        <x-nav-link :href="route('billing')" :active="request()->routeIs('billing')">Billing</x-nav-link>
                     @endrole
-                    <x-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')">Bookings</x-nav-link>
-                    <x-nav-link :href="route('courts.index')" :active="request()->routeIs('courts.*')">Courts</x-nav-link>
-                    <x-nav-link :href="route('settings.edit')" :active="request()->routeIs('settings.*')">Settings</x-nav-link>
-                    <x-nav-link :href="route('billing')" :active="request()->routeIs('billing')">Billing</x-nav-link>
                 </div>
             </div>
 

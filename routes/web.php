@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\AdminBookingController;
+use App\Http\Controllers\AdminSettingsController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdminVenueController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
@@ -18,6 +22,10 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
+    if (auth()->user()->hasRole('super_admin')) {
+        return redirect()->route('admin.venues');
+    }
+
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -50,9 +58,25 @@ Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
 });
 
+// Available while impersonating (the session holds the admin's id)
+Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->middleware('auth')->name('impersonate.stop');
+
 Route::middleware(['auth', 'verified', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/venues', [AdminVenueController::class, 'index'])->name('venues');
+    Route::get('/venues/{tenant}', [AdminVenueController::class, 'show'])->name('venues.show');
     Route::patch('/venues/{tenant}', [AdminVenueController::class, 'update'])->name('venues.update');
+    Route::patch('/venues/{tenant}/plan', [AdminVenueController::class, 'changePlan'])->name('venues.plan');
+
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users');
+    Route::patch('/users/{user}/toggle', [AdminUserController::class, 'toggle'])->name('users.toggle');
+    Route::post('/users/{user}/reset-link', [AdminUserController::class, 'resetLink'])->name('users.reset');
+    Route::post('/users/{user}/impersonate', [AdminUserController::class, 'impersonate'])->name('users.impersonate');
+
+    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings');
+    Route::delete('/bookings/{booking}', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+
+    Route::get('/settings', [AdminSettingsController::class, 'edit'])->name('settings');
+    Route::put('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
 });
 
 require __DIR__ . '/auth.php';

@@ -16,6 +16,12 @@
     </head>
     <body class="font-sans antialiased">
         <div class="min-h-screen bg-gray-100">
+            @if (session('impersonator_id'))
+                <div class="bg-amber-100 text-amber-900 text-sm px-4 py-2 flex justify-center gap-4">
+                    <span>You are viewing as {{ auth()->user()->name }} ({{ auth()->user()->tenant?->name }}).</span>
+                    <form method="POST" action="{{ route('impersonate.stop') }}">@csrf<button class="underline font-medium">Return to admin</button></form>
+                </div>
+            @endif
             @include('layouts.navigation')
 
             <!-- Page Heading -->
