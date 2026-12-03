@@ -10,7 +10,7 @@ class Booking extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['court_id', 'user_id', 'customer_name', 'customer_phone', 'source', 'starts_at', 'ends_at', 'total_cents', 'status'];
+    protected $fillable = ['court_id', 'user_id', 'customer_name', 'customer_phone', 'customer_email', 'source', 'starts_at', 'ends_at', 'total_cents', 'status'];
 
     protected function casts(): array
     {

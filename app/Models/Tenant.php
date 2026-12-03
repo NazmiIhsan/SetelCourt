@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 class Tenant extends Model
 {
-    protected $fillable = ['name', 'slug', 'plan', 'trial_ends_at', 'subscription_status'];
+    protected $fillable = ['name', 'slug', 'plan', 'trial_ends_at', 'subscription_status', 'opens_at', 'closes_at'];
 
     protected function casts(): array
     {
@@ -30,6 +30,12 @@ class Tenant extends Model
             'subscription_status' => 'trialing',
             'trial_ends_at' => now()->addDays(config('plans.trial_days')),
         ]);
+    }
+
+    /** Email addresses to alert about new online bookings. */
+    public function ownerEmails(): array
+    {
+        return $this->users()->role('tenant_owner')->pluck('email')->all();
     }
 
     public function users(): HasMany

@@ -4,6 +4,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VenueSettingsController;
 use App\Http\Controllers\PublicBookingController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,9 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
     Route::get('/courts', [CourtController::class, 'index'])->name('courts.index');
     Route::post('/courts', [CourtController::class, 'store'])->name('courts.store');
+    Route::get('/settings', [VenueSettingsController::class, 'edit'])->name('settings.edit');
+    Route::patch('/settings', [VenueSettingsController::class, 'update'])->name('settings.update');
+
     Route::delete('/courts/{court}', [CourtController::class, 'destroy'])->name('courts.destroy');
 
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
