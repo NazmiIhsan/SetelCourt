@@ -1,59 +1,150 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SetelCourt
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A multi-venue **badminton court booking platform** (SaaS). Many venues sign up, each manages its own courts and bookings, and players book online through a public page per venue. A platform admin oversees everything.
 
-## About Laravel
+Built with Laravel 12, Blade, Tailwind (Breeze) and SQLite by default.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+> **Status:** working foundation. Online payment is a **fake (dummy) checkout** for testing. Real payments, real subscription billing and deployment are not done yet. See [What's not done](#whats-not-done).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Who uses it
 
-## Learning Laravel
+| Person | Where they go | What they can do |
+|---|---|---|
+| **Player** | `/v/<venue-slug>` (no login) | Pick court, date and hour, enter name and phone, pay (test checkout), get a confirmation email |
+| **Venue owner** | `/dashboard` after login | See today's schedule and revenue, manage courts, bookings, opening hours, plan |
+| **Platform admin** (`super_admin`) | `/admin/venues` after login | See and control all venues, users and bookings; platform pricing and defaults; log in as any venue user |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Quick start (local)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Requirements: PHP 8.2+, Composer, Node.js.
 
-## Laravel Sponsors
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed
+npm ci && npm run build
+php artisan serve
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Open http://127.0.0.1:8000. For development with live reload, queue worker and logs together, use `composer dev`.
 
-### Premium Partners
+**Create a platform admin** (the seeder creates none by default):
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```bash
+php artisan admin:create you@example.com
+```
 
-## Contributing
+It asks for a password (12+ characters, upper and lower case, a number). Or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before `php artisan migrate --seed`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**Create a venue:** open `/register`, enter a venue name and your details. You become that venue's owner and get a 14-day trial.
 
-## Code of Conduct
+**Run the scheduler** so unpaid checkouts are cleaned up (locally):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan schedule:work
+```
 
-## Security Vulnerabilities
+**Run the tests:**
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test
+```
 
-## License
+## How it works
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### Venues are separate (multi-tenancy)
+
+Every venue is a row in `tenants`. Courts and bookings carry a `tenant_id`, and a global scope (`app/Models/Scopes/TenantScope.php`) limits every query to the signed-in user's venue, so one venue can never see another's data. Platform admins have no venue and see everything.
+
+The **public pages have no signed-in user**, so they do not get that automatic scope. Every query in `PublicBookingController` and `DummyPaymentController` is limited to the venue explicitly. Keep that in mind when changing them.
+
+### Booking rules
+
+- Bookings are whole-hour slots within the venue's opening hours (default 08:00 to 23:00, set per venue).
+- Players can book up to 30 days ahead and up to 3 hours at a time (`config/booking.php`).
+- Two bookings can't overlap on the same court. The court row is locked while booking, so two players can't take one slot at the same time.
+- Prices are stored in **cents**.
+
+### Online payment (dummy)
+
+`PAYMENT_DRIVER` in `.env` chooses how players pay:
+
+| Value | Behaviour |
+|---|---|
+| `dummy` | Fake checkout page marked **TEST MODE**. No real money. Default in `.env.example`. |
+| `none` | No online payment. Booking is confirmed immediately, player pays at the venue. |
+
+With `dummy`:
+1. The booking is created as **pending** and the slot is held for 10 minutes.
+2. The player is sent to `/pay/<ref>` and can Pay, simulate a failure, or cancel.
+3. Only a successful payment confirms the booking and sends emails. Failed, cancelled or expired checkouts free the slot.
+4. Owners can cancel a paid booking, which marks it refunded. They can also **Mark paid** for cash received at the venue.
+
+> **Never leave `PAYMENT_DRIVER=dummy` on a live site.** Anyone could "pay" for free. Use `none` until a real provider is built.
+
+To add a real provider (Billplz, Stripe...), implement `App\Payments\Gateway` (`checkoutUrl`, `refund`), register it in `App\Payments\Payments`, and add a signed webhook that calls `Booking::markPaid()`. The booking flow itself does not change.
+
+### Emails
+
+Queued emails: booking confirmation to the player (if they gave an email), cancellation notice to the player, and a new-online-booking alert to the venue's owners. A mail failure never undoes a booking. Set `MAIL_MAILER` and the `MAIL_*` values in `.env` for a real provider (the default only writes to the log), and keep a queue worker running (`composer dev` does).
+
+### Plans and trials
+
+New venues get a trial (14 days by default). When it ends, the venue is sent to the Billing page until it picks a plan. Plans (Starter, Pro, Unlimited) limit the number of courts. **Choosing a plan does not charge anything yet.** Prices, limits and trial length are editable by the admin on the **Platform** page; defaults live in `config/plans.php`.
+
+## Platform admin
+
+After logging in as a `super_admin` you get four pages:
+
+- **Venues:** counts, plus each venue's plan, status, courts and bookings. Click a venue for its users, courts, recent bookings, confirmed revenue, and to change plan and status by hand. Extend trial, suspend, reactivate.
+- **Users:** search; disable or enable (a disabled user can't log in and is signed out on their next request); send a password reset link; **Login as** a venue user.
+- **Bookings:** every booking across all venues, searchable and filterable, with cancel.
+- **Platform:** trial length, default opening hours, plan prices and court limits.
+
+"Login as" shows an amber banner with **Return to admin**. Admins can't be impersonated, and plan changes are blocked while impersonating.
+
+## Project map
+
+```
+app/
+  Http/Controllers/       Court, Booking, Dashboard, Billing, VenueSettings,
+                          PublicBooking, DummyPayment, Admin*, Impersonation
+  Http/Middleware/        EnsureTenantActive (trial/subscription), EnsureUserEnabled
+  Models/                 Tenant, Court, Booking, User; Concerns/BelongsToTenant; Scopes/TenantScope
+  Payments/               Gateway interface, DummyGateway, Payments resolver
+  Mail/                   BookingConfirmed, BookingCancelled, NewOnlineBooking
+  Support/PlatformSettings.php   admin-editable settings over config defaults
+  Console/Commands/       admin:create, bookings:expire-pending
+config/                   plans.php, booking.php, payments.php, admin.php
+routes/web.php            all routes
+tests/Feature/            tenancy, public booking, payments, admin, dashboard, mail
+```
+
+## Settings reference
+
+| `.env` key | Purpose |
+|---|---|
+| `PAYMENT_DRIVER` | `dummy` or `none` (see above) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional: seed a platform admin on `db:seed` |
+| `MAIL_*` | Email provider (default logs only) |
+| `QUEUE_CONNECTION` | Defaults to `database`; a worker must run |
+
+## What's not done
+
+- **Real payments.** Only the dummy checkout exists. Players pay online in test mode only.
+- **Subscription billing.** Picking a plan charges nothing, and prices are display-only.
+- **SMS / WhatsApp.** Email only.
+- **Audit log.** Nothing records who disabled an account or logged in as someone. Add before more than one admin.
+- **Deployment.** Not deployed. Set a real `APP_URL`, `APP_ENV=production`, `APP_DEBUG=false`, a production database, mail and a cron for the scheduler.
+- **Timezone.** Times follow the server timezone (UTC by default). Set `'timezone' => 'Asia/Kuala_Lumpur'` in `config/app.php` for Malaysian venues.
+- **Per-venue subdomains** (`venue.example.com`). Venues are reached by `/v/<slug>`.
+- **Staff roles.** A `staff` role exists but has no separate permissions yet.
+
+## Contributing notes
+
+- The work was built as a chain of pull requests (#1 to #7), each on top of the last. Merge them in order, changing each one's base to `main` first.
+- `ExampleTest` and other tests assume `PAYMENT_DRIVER=none`, set in `phpunit.xml`.
