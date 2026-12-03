@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BelongsToTenant;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Booking extends Model
+{
+    use BelongsToTenant;
+
+    protected $fillable = ['court_id', 'user_id', 'customer_name', 'starts_at', 'ends_at', 'total_cents', 'status'];
+
+    protected function casts(): array
+    {
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime'];
+    }
+
+    public function court(): BelongsTo
+    {
+        return $this->belongsTo(Court::class);
+    }
+
+    /** Does a confirmed booking already overlap this slot on this court? */
+    public static function slotTaken(int $courtId, $start, $end): bool
+    {
+        return static::where('court_id', $courtId)
+            ->where('status', 'confirmed')
+            ->where('starts_at', '<', $end)
+            ->where('ends_at', '>', $start)
+            ->exists();
+    }
+}

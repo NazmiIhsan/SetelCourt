@@ -13,8 +13,8 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        Role::create(['name' => 'super_admin']);
-        Role::create(['name' => 'staff']);
-        Role::create(['name' => 'customer']);
+        foreach (['super_admin', 'tenant_owner', 'staff', 'customer'] as $name) {
+            Role::findOrCreate($name);
+        }
     }
 }
