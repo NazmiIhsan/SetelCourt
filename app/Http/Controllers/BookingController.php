@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\BookingCancelled;
 use App\Models\Booking;
-use Illuminate\Support\Facades\Mail;
 use App\Models\Court;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,15 +54,7 @@ class BookingController extends Controller
 
     public function destroy(Booking $booking): RedirectResponse
     {
-        $booking->update(['status' => 'cancelled']);
-
-        if ($booking->customer_email) {
-            try {
-                Mail::to($booking->customer_email)->queue(new BookingCancelled($booking));
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
+        $booking->cancel();
 
         return back()->with('status', 'Booking cancelled.');
     }

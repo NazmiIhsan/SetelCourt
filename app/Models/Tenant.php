@@ -28,7 +28,9 @@ class Tenant extends Model
             'slug' => $slug,
             'plan' => 'starter',
             'subscription_status' => 'trialing',
-            'trial_ends_at' => now()->addDays(config('plans.trial_days')),
+            'opens_at' => \App\Support\PlatformSettings::defaultOpensAt(),
+            'closes_at' => \App\Support\PlatformSettings::defaultClosesAt(),
+            'trial_ends_at' => now()->addDays(\App\Support\PlatformSettings::trialDays()),
         ]);
     }
 
@@ -55,7 +57,7 @@ class Tenant extends Model
 
     public function maxCourts(): ?int
     {
-        return config("plans.plans.{$this->plan}.max_courts");
+        return \App\Support\PlatformSettings::plans()[$this->plan]['max_courts'] ?? null;
     }
 
     public function canAddCourt(): bool

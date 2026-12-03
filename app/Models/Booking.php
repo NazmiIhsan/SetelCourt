@@ -22,6 +22,20 @@ class Booking extends Model
         return $this->belongsTo(Court::class);
     }
 
+    /** Cancel and let the player know (best-effort email). */
+    public function cancel(): void
+    {
+        $this->update(['status' => 'cancelled']);
+
+        if ($this->customer_email) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($this->customer_email)->queue(new \App\Mail\BookingCancelled($this));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+    }
+
     /** Does a confirmed booking already overlap this slot on this court? */
     public static function slotTaken(int $courtId, $start, $end): bool
     {
