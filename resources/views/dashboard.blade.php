@@ -1,17 +1,87 @@
 <x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
+    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $tenant?->name ?? __('Dashboard') }}</h2></x-slot>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("You're logged in!") }}
+    <div class="py-8 max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    @if (! $tenant)
+        <div class="bg-white p-6 shadow-sm sm:rounded-lg text-gray-600">This account isn't linked to a venue yet.</div>
+    @else
+        @if (! is_null($trialDaysLeft))
+            <div class="bg-indigo-50 text-indigo-900 px-4 py-3 sm:rounded-lg flex justify-between items-center text-sm">
+                <span>Free trial: {{ $trialDaysLeft }} {{ Str::plural('day', $trialDaysLeft) }} left.</span>
+                <a href="{{ route('billing') }}" class="font-medium underline">Choose a plan</a>
+            </div>
+        @endif
+
+        @if ($courts->isEmpty())
+            <div class="bg-white p-6 shadow-sm sm:rounded-lg space-y-3">
+                <div class="font-semibold">Get started</div>
+                <ol class="text-sm text-gray-700 space-y-1 list-decimal list-inside">
+                    <li><a class="text-indigo-600 underline" href="{{ route('courts.index') }}">Add your courts</a> and hourly rates</li>
+                    <li><a class="text-indigo-600 underline" href="{{ route('settings.edit') }}">Set your opening hours</a></li>
+                    <li>Share your booking page with players</li>
+                </ol>
+            </div>
+        @endif
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Today's bookings</div><div class="text-2xl mt-1">{{ $todays->count() }}</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Court usage today</div><div class="text-2xl mt-1">{{ $utilization }}%</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Upcoming bookings</div><div class="text-2xl mt-1">{{ $upcomingCount }}</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Revenue today</div><div class="text-2xl mt-1">RM {{ number_format($revenueToday / 100, 2) }}</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this week</div><div class="text-2xl mt-1">RM {{ number_format($revenueWeek / 100, 2) }}</div></div>
+            <div class="bg-white p-4 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this month</div><div class="text-2xl mt-1">RM {{ number_format($revenueMonth / 100, 2) }}</div></div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white shadow-sm sm:rounded-lg">
+                <div class="p-4 border-b flex justify-between items-center">
+                    <div class="font-medium">Today · {{ today()->format('l, j F') }}</div>
+                    <a href="{{ route('bookings.index') }}" class="text-sm text-indigo-600">Manage bookings</a>
+                </div>
+                <div class="divide-y text-sm">
+                    @forelse ($todays as $b)
+                        <div class="p-4 flex justify-between">
+                            <div>{{ $b->starts_at->format('g:i A') }}–{{ $b->ends_at->format('g:i A') }} · {{ $b->court->name }}</div>
+                            <div class="text-gray-600">{{ $b->customer_name }} @if ($b->source === 'online')<span class="text-xs bg-indigo-100 text-indigo-700 rounded px-1">online</span>@endif</div>
+                        </div>
+                    @empty
+                        <div class="p-4 text-gray-500">No bookings today.</div>
+                    @endforelse
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-white p-4 shadow-sm sm:rounded-lg">
+                    <div class="font-medium mb-3">Next 7 days</div>
+                    <div class="space-y-2">
+                        @foreach ($week as $d)
+                            <div class="flex items-center gap-2 text-xs">
+                                <div class="w-14 text-gray-500">{{ $d['day']->isToday() ? 'Today' : $d['day']->format('D j') }}</div>
+                                <div class="flex-1 bg-gray-100 rounded h-3"><div class="bg-indigo-500 h-3 rounded" style="width: {{ $d['count'] / $weekMax * 100 }}%"></div></div>
+                                <div class="w-4 text-right">{{ $d['count'] }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 shadow-sm sm:rounded-lg text-sm space-y-2">
+                    <div class="font-medium">Your booking page</div>
+                    <input readonly value="{{ route('public.venue', $tenant->slug) }}" onclick="this.select()" class="w-full text-xs border-gray-300 rounded-md">
+                    <a class="text-indigo-600" href="{{ route('public.venue', $tenant->slug) }}">Open page →</a>
+                </div>
+
+                <div class="bg-white shadow-sm sm:rounded-lg">
+                    <div class="p-4 font-medium border-b">Latest online bookings</div>
+                    <div class="divide-y text-sm">
+                        @forelse ($recentOnline as $b)
+                            <div class="p-3">{{ $b->customer_name }}<div class="text-gray-500 text-xs">{{ $b->court->name }} · {{ $b->starts_at->format('D j M, g:i A') }}</div></div>
+                        @empty
+                            <div class="p-3 text-gray-500">None yet.</div>
+                        @endforelse
+                    </div>
                 </div>
             </div>
         </div>
+    @endif
     </div>
 </x-app-layout>

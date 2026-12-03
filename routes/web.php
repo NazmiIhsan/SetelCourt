@@ -8,6 +8,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VenueSettingsController;
 use App\Http\Controllers\PublicBookingController;
@@ -21,12 +22,12 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-Route::get('/dashboard', function () {
-    if (auth()->user()->hasRole('super_admin')) {
+Route::get('/dashboard', function (\Illuminate\Http\Request $request) {
+    if ($request->user()->hasRole('super_admin')) {
         return redirect()->route('admin.venues');
     }
 
-    return view('dashboard');
+    return app(DashboardController::class)($request);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
