@@ -10,7 +10,7 @@ class Booking extends Model
 {
     use BelongsToTenant;
 
-    protected $fillable = ['court_id', 'user_id', 'customer_name', 'starts_at', 'ends_at', 'total_cents', 'status'];
+    protected $fillable = ['court_id', 'user_id', 'customer_name', 'customer_phone', 'source', 'starts_at', 'ends_at', 'total_cents', 'status'];
 
     protected function casts(): array
     {
@@ -25,7 +25,7 @@ class Booking extends Model
     /** Does a confirmed booking already overlap this slot on this court? */
     public static function slotTaken(int $courtId, $start, $end): bool
     {
-        return static::where('court_id', $courtId)
+        return static::withoutGlobalScopes()->where('court_id', $courtId)
             ->where('status', 'confirmed')
             ->where('starts_at', '<', $end)
             ->where('ends_at', '>', $start)

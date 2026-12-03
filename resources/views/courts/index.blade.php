@@ -2,6 +2,9 @@
     <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Courts</h2></x-slot>
     <div class="py-8 max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
         @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
+        @if (auth()->user()->tenant)
+            <div class="text-sm text-gray-600">Your player booking page: <a class="text-indigo-600 underline" href="{{ route('public.venue', auth()->user()->tenant->slug) }}">{{ route('public.venue', auth()->user()->tenant->slug) }}</a></div>
+        @endif
         <form method="POST" action="{{ route('courts.store') }}" class="bg-white p-6 shadow-sm sm:rounded-lg flex gap-4 items-end">
             @csrf
             <div class="flex-1">

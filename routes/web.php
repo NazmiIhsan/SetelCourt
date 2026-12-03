@@ -4,6 +4,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicBookingController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// Public player booking (no login)
+Route::get('/v/{slug}', [PublicBookingController::class, 'show'])->name('public.venue');
+Route::post('/v/{slug}', [PublicBookingController::class, 'store'])->middleware('throttle:10,1')->name('public.book');
+Route::get('/v/{slug}/confirmed/{booking}', [PublicBookingController::class, 'confirmed'])->name('public.confirmed');
 
 Route::middleware('auth')->group(function () {
     Route::get('/billing', [BillingController::class, 'show'])->name('billing');
