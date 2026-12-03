@@ -8,7 +8,10 @@ use App\Models\Tenant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use App\Mail\BookingConfirmed;
+use App\Mail\NewOnlineBooking;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -38,7 +41,7 @@ class PublicBookingController extends Controller
             'court' => $court,
             'date' => $date,
             'open' => $tenant->isActive(),
-            'slots' => $court && $tenant->isActive() ? $this->slotsFor($court, $date) : [],
+            'slots' => $court && $tenant->isActive() ? $this->slotsFor($tenant, $court, $date) : [],
             'maxDays' => config('booking.max_days_ahead'),
         ]);
     }
@@ -51,10 +54,11 @@ class PublicBookingController extends Controller
         $data = $request->validate([
             'court_id' => ['required', 'integer'],
             'date' => ['required', 'date_format:Y-m-d'],
-            'hour' => ['required', 'integer', 'between:' . config('booking.opens_at') . ',' . (config('booking.closes_at') - 1)],
+            'hour' => ['required', 'integer', 'between:' . $tenant->opens_at . ',' . ($tenant->closes_at - 1)],
             'hours' => ['required', 'integer', 'between:1,' . config('booking.max_hours')],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'max:30'],
+            'customer_email' => ['nullable', 'email', 'max:255'],
         ]);
 
         $start = Carbon::parse($data['date'])->setTime((int) $data['hour'], 0);
@@ -63,7 +67,7 @@ class PublicBookingController extends Controller
         if ($start->isPast() || $start->gt(today()->addDays(config('booking.max_days_ahead')))) {
             throw ValidationException::withMessages(['date' => 'Choose a time within the bookable window.']);
         }
-        if ($end->gt($start->copy()->setTime(config('booking.closes_at'), 0))) {
+        if ($end->gt($start->copy()->setTime($tenant->closes_at, 0))) {
             throw ValidationException::withMessages(['hours' => 'That runs past closing time.']);
         }
 
@@ -84,6 +88,7 @@ class PublicBookingController extends Controller
                 'court_id' => $court->id,
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
+                'customer_email' => $data['customer_email'] ?? null,
                 'starts_at' => $start,
                 'ends_at' => $end,
                 'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
@@ -94,6 +99,18 @@ class PublicBookingController extends Controller
 
             return $booking;
         });
+
+        // Email is best-effort: a mail failure must never undo a confirmed booking.
+        try {
+            if ($booking->customer_email) {
+                Mail::to($booking->customer_email)->queue(new BookingConfirmed($booking));
+            }
+            if ($owners = $tenant->ownerEmails()) {
+                Mail::to($owners)->queue(new NewOnlineBooking($booking));
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return redirect()->route('public.confirmed', [$slug, $booking->id])->with('token_ok', $booking->id);
     }
@@ -110,7 +127,7 @@ class PublicBookingController extends Controller
     }
 
     /** @return list<array{hour:int,label:string,free:bool}> */
-    private function slotsFor(Court $court, Carbon $date): array
+    private function slotsFor(Tenant $tenant, Court $court, Carbon $date): array
     {
         $taken = Booking::withoutGlobalScopes()
             ->where('court_id', $court->id)->where('status', 'confirmed')
@@ -119,7 +136,7 @@ class PublicBookingController extends Controller
             ->get();
 
         $slots = [];
-        for ($h = config('booking.opens_at'); $h < config('booking.closes_at'); $h++) {
+        for ($h = $tenant->opens_at; $h < $tenant->closes_at; $h++) {
             $start = $date->copy()->setTime($h, 0);
             $end = $start->copy()->addHour();
             $busy = $taken->contains(fn ($b) => $b->starts_at < $end && $b->ends_at > $start);

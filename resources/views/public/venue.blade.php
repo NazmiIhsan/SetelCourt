@@ -49,6 +49,11 @@
                     <x-text-input id="customer_phone" name="customer_phone" type="tel" class="block mt-1 w-full" :value="old('customer_phone')" required />
                     <x-input-error :messages="$errors->get('customer_phone')" class="mt-1" />
                 </div>
+                <div class="col-span-2">
+                    <x-input-label for="customer_email" value="Email (optional, for your confirmation)" />
+                    <x-text-input id="customer_email" name="customer_email" type="email" class="block mt-1 w-full" :value="old('customer_email')" />
+                    <x-input-error :messages="$errors->get('customer_email')" class="mt-1" />
+                </div>
                 <div>
                     <x-input-label for="hours" value="Hours" />
                     <select id="hours" name="hours" class="block mt-1 w-full border-gray-300 rounded-md">
