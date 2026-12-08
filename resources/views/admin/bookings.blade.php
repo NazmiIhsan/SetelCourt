@@ -1,6 +1,6 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">All bookings</h2></x-slot>
-    <div class="py-8 max-w-6xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">All bookings</h2></x-slot>
+    <div class="py-4 max-w-6xl mx-auto px-3 sm:px-4 space-y-3">
         @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
         <form method="GET" class="flex gap-2 flex-wrap">
             <x-text-input name="q" :value="$q" placeholder="Customer name or phone" class="w-64" />
@@ -16,7 +16,7 @@
         </form>
         <div class="bg-white shadow-sm sm:rounded-lg divide-y">
             @forelse ($bookings as $b)
-                <div class="p-4 flex justify-between items-center text-sm {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
+                <div class="p-3 flex justify-between items-center text-sm {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
                     <div>
                         <span class="text-gray-400">{{ $b->tenant->name }}</span> · {{ $b->court->name }} · {{ $b->customer_name }} {{ $b->customer_phone }}
                         <div class="text-gray-500">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }} · {{ $b->payment_status }} · {{ $b->source }}</div>
@@ -26,7 +26,7 @@
                     @endif
                 </div>
             @empty
-                <div class="p-4 text-gray-500">No bookings match.</div>
+                <div class="p-3 text-gray-500">No bookings match.</div>
             @endforelse
         </div>
     </div>

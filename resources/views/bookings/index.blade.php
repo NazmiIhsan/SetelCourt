@@ -1,8 +1,8 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Bookings</h2></x-slot>
-    <div class="py-8 max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Bookings</h2></x-slot>
+    <div class="py-4 max-w-4xl mx-auto px-3 sm:px-4 space-y-3">
         @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        <form method="POST" action="{{ route('bookings.store') }}" class="bg-white p-6 shadow-sm sm:rounded-lg grid grid-cols-2 gap-4">
+        <form method="POST" action="{{ route('bookings.store') }}" class="bg-white p-4 shadow-sm sm:rounded-lg grid grid-cols-2 gap-3">
             @csrf
             <div>
                 <x-input-label for="court_id" value="Court" />
@@ -28,7 +28,7 @@
         </form>
         <div class="bg-white shadow-sm sm:rounded-lg divide-y">
             @forelse ($bookings as $b)
-                <div class="p-4 flex justify-between items-center {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
+                <div class="p-3 flex justify-between items-center {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
                     <div>
                         {{ $b->court->name }} · {{ $b->customer_name }}
                         <div class="text-sm text-gray-500">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}
@@ -47,7 +47,7 @@
                     @endif
                 </div>
             @empty
-                <div class="p-4 text-gray-500">No bookings yet.</div>
+                <div class="p-3 text-gray-500">No bookings yet.</div>
             @endforelse
         </div>
     </div>

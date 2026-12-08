@@ -1,10 +1,10 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800 leading-tight">Platform settings</h2></x-slot>
-    <div class="py-8 max-w-3xl mx-auto sm:px-6 lg:px-8">
-        @if (session('status'))<div class="text-green-700 mb-4">{{ session('status') }}</div>@endif
-        <form method="POST" action="{{ route('admin.settings.update') }}" class="bg-white p-6 shadow-sm sm:rounded-lg space-y-6">
+    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Platform settings</h2></x-slot>
+    <div class="py-4 max-w-3xl mx-auto px-3 sm:px-4">
+        @if (session('status'))<div class="text-green-700 mb-3">{{ session('status') }}</div>@endif
+        <form method="POST" action="{{ route('admin.settings.update') }}" class="bg-white p-4 shadow-sm sm:rounded-lg space-y-3">
             @csrf @method('PUT')
-            <div class="grid grid-cols-3 gap-4">
+            <div class="grid grid-cols-3 gap-3">
                 <div>
                     <x-input-label for="trial_days" value="Trial length (days)" />
                     <x-text-input id="trial_days" name="trial_days" type="number" class="block mt-1 w-full" :value="old('trial_days', $trialDays)" required />
@@ -25,7 +25,7 @@
                 <div class="font-medium mb-2">Plans</div>
                 <div class="space-y-3">
                     @foreach ($plans as $key => $p)
-                        <div class="grid grid-cols-3 gap-4 items-end">
+                        <div class="grid grid-cols-3 gap-3 items-end">
                             <div class="pb-2">{{ $p['label'] }}</div>
                             <div>
                                 <x-input-label :for="'price_'.$key" value="Price (RM / month)" />
