@@ -54,6 +54,24 @@ php artisan schedule:work
 php artisan test
 ```
 
+## Run with Docker
+
+Uses a shared external `projects` network with [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy) and Mailpit (create it once with `docker network create projects` if you don't have it).
+
+```bash
+npm ci && npm run build
+```
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec app php artisan db:seed --class=DemoSeeder
+```
+
+Open http://localhost:8088, or http://setelcourt.test after adding `127.0.0.1 setelcourt.test` to `/etc/hosts`. It starts the web app, a queue worker, the scheduler and MariaDB. Emails appear in Mailpit. Re-run `npm run build` after changing views or CSS. This setup is for local development only.
+
 ## How it works
 
 ### Venues are separate (multi-tenancy)
