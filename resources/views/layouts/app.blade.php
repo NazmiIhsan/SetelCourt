@@ -15,22 +15,17 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        @php($isAdmin = auth()->user()?->hasRole('super_admin'))
+        <div class="min-h-screen bg-gray-100 lg:flex" x-data="{ open: false }">
+            @include('layouts.sidebar')
 
-        <div class="min-h-screen bg-gray-100 {{ $isAdmin ? 'lg:flex' : '' }}" @if ($isAdmin) x-data="{ open: false }" @endif>
-            @if ($isAdmin)
-                @include('layouts.admin-sidebar')
-            @else
+            <div class="flex-1 min-w-0">
                 @if (session('impersonator_id'))
-                    <div class="bg-amber-100 text-amber-900 text-sm px-4 py-1.5 flex justify-center gap-4">
+                    <div class="bg-amber-100 text-amber-900 text-sm px-4 py-1.5 flex flex-wrap justify-center gap-x-4">
                         <span>You are viewing as {{ auth()->user()->name }} ({{ auth()->user()->tenant?->name }}).</span>
                         <form method="POST" action="{{ route('impersonate.stop') }}">@csrf<button class="underline font-medium">Return to admin</button></form>
                     </div>
                 @endif
-                @include('layouts.navigation')
-            @endif
 
-            <div class="flex-1 min-w-0">
                 <!-- Page Heading -->
                 @isset($header)
                     <header class="bg-white border-b border-gray-200">
