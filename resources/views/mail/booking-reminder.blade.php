@@ -1,4 +1,4 @@
-@extends('mail.layout')
+@extends('mail.layout', ['showQr' => true])
 
 @section('accent', '#0b1f3a')
 @section('label', 'Reminder')
@@ -7,3 +7,5 @@
 @section('intro')
     Hi {{ $booking->customer_name }}, just a reminder of your booking. Bring your racket and court shoes.
 @endsection
+@section('button', 'Open my ticket')
+@section('url', $booking->ticketUrl())

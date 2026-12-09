@@ -11,6 +11,8 @@
             </div>
         @endif
 
+        @include('checkin.timers')
+
         @if ($courts->isEmpty())
             <div class="card">
                 <div class="card-header"><h3 class="card-title">Get started</h3></div>

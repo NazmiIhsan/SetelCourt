@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class Booking extends Model
 {
@@ -24,7 +26,59 @@ class Booking extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'hold_expires_at' => 'datetime', 'paid_at' => 'datetime'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'hold_expires_at' => 'datetime', 'paid_at' => 'datetime', 'checked_in_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $booking) => $booking->checkin_code ??= static::newCheckinCode());
+    }
+
+    /** Short enough to type at the counter; no 0/O or 1/I to mix up. */
+    public static function newCheckinCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+        do {
+            $code = collect(range(1, 6))->map(fn () => $alphabet[random_int(0, strlen($alphabet) - 1)])->implode('');
+        } while (static::withoutGlobalScopes()->where('checkin_code', $code)->exists());
+
+        return $code;
+    }
+
+    /** What the player's QR code opens: the staff check-in screen (login required). */
+    public function checkinUrl(): string
+    {
+        return route('checkin.show', $this->checkin_code);
+    }
+
+    /** The player's own page. Signed so nobody can open someone else's by changing the number. */
+    public function ticketUrl(): string
+    {
+        return url(URL::signedRoute('ticket.show', ['booking' => $this->id], absolute: false));
+    }
+
+    /** What the ticket page shows: waiting (QR code), playing (timer), over or cancelled. */
+    public function ticketState(): string
+    {
+        return match (true) {
+            $this->status === 'cancelled' => 'cancelled',
+            $this->ends_at->isPast() => 'over',
+            $this->checked_in_at !== null => 'playing',
+            default => 'waiting',
+        };
+    }
+
+    /** Why this player can't be checked in right now, or null if they can. */
+    public function checkInProblem(): ?string
+    {
+        return match (true) {
+            $this->status === 'cancelled' => 'This booking was cancelled.',
+            $this->status !== 'confirmed' => 'This booking has not been paid for yet.',
+            $this->checked_in_at !== null => 'Already checked in at ' . $this->checked_in_at->format('g:i A, j M') . '.',
+            ! $this->starts_at->isToday() => 'This booking is for ' . $this->starts_at->format('l, j F') . ', not today.',
+            default => null,
+        };
     }
 
     public function court(): BelongsTo

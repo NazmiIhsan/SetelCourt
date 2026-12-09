@@ -7,7 +7,7 @@
         <title>{{ isset($title) ? strip_tags($title) . ' · ' : '' }}SetelCourt</title>
         @vite(['resources/css/admin.css', 'resources/js/admin.js'])
     </head>
-    <body class="layout-fluid">
+    <body class="layout-fluid" @if (auth()->user()->hasAnyRole(['super_admin', 'tenant_owner', 'staff'])) data-live-url="{{ route('checkin.live') }}" @endif>
         <div class="page">
             @include('layouts.sidebar')
 
@@ -43,5 +43,7 @@
                 </main>
             </div>
         </div>
+
+        <div id="court-alerts" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080; max-width: 24rem" aria-live="assertive"></div>
     </body>
 </html>

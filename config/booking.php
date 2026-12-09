@@ -6,4 +6,7 @@ return [
     'closes_at' => 23,
     'max_hours' => 3,
     'max_days_ahead' => 30,
+
+    // Warn the front desk this many minutes before a checked-in booking ends.
+    'ending_soon_minutes' => (int) env('BOOKING_ENDING_SOON_MINUTES', 10),
 ];

@@ -8,6 +8,12 @@
         @else
             <p>Total: RM {{ number_format($booking->total_cents / 100, 2) }} (pay at the venue)</p>
         @endif
+        <div class="border-t pt-4 text-center">
+            <img src="data:image/png;base64,{{ base64_encode(\App\Support\QrCode::png($booking->checkinUrl())) }}" alt="Check-in QR code" class="mx-auto w-52 h-52">
+            <p class="font-mono text-lg tracking-widest">{{ $booking->checkin_code }}</p>
+            <p class="text-sm text-gray-600">Show this at the counter when you arrive. Take a screenshot to keep it.</p>
+            <a href="{{ $booking->ticketUrl() }}" class="mt-3 inline-block rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white">Open my ticket &amp; timer</a>
+        </div>
         <a href="{{ route('public.venue', $tenant->slug) }}" class="text-indigo-600 text-sm">Book another time</a>
     </div>
 </x-public-layout>

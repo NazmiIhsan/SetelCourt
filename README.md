@@ -114,6 +114,14 @@ Queued emails: booking confirmation to the player (if they gave an email), cance
 
 New venues get a trial (14 days by default). When it ends, the venue is sent to the Billing page until it picks a plan. Plans (Starter, Pro, Unlimited) limit the number of courts. **Choosing a plan does not charge anything yet.** Prices, limits and trial length are editable by the admin on the **Platform** page; defaults live in `config/plans.php`.
 
+### Check-in and timers
+
+- A confirmed booking gets a 6-character code and QR code, shown after booking, in the confirmation email and on the player's ticket page (a signed link, no login).
+- Staff open **Check-in**, scan with the camera or type the code, and mark the player as arrived. A code works once, on the booking day only.
+- After check-in, staff and the player see a countdown to the booked end time, with a warning 10 minutes before (`BOOKING_ENDING_SOON_MINUTES`). Warnings need the page to be open.
+- The camera needs `https` or `localhost`.
+- The app time zone is `Asia/Kuala_Lumpur` (`APP_TIMEZONE`).
+
 ## Platform admin
 
 After logging in as a `super_admin` you get four pages:

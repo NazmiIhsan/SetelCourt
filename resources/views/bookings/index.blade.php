@@ -32,7 +32,7 @@
                         <td>{{ $b->court->name }}</td>
                         <td>{{ $b->customer_name }}</td>
                         <td class="text-nowrap">RM {{ number_format($b->total_cents / 100, 2) }}</td>
-                        <td><span class="badge bg-{{ ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'secondary'][$b->status] ?? 'secondary' }}-lt">{{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}</span></td>
+                        <td><span class="badge bg-{{ ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'secondary'][$b->status] ?? 'secondary' }}-lt">{{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}</span>@if ($b->checked_in_at) <span class="badge bg-azure-lt">arrived</span>@endif</td>
                         <td>
                             @if ($b->status === 'confirmed' || $b->payment_status === 'refunded')
                                 <span class="{{ $b->payment_status === 'paid' ? 'text-success' : 'text-warning-emphasis' }}">{{ $b->payment_status === 'unpaid' ? 'not paid yet' : $b->payment_status }}</span>

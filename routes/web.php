@@ -7,10 +7,12 @@ use App\Http\Controllers\AdminVenueController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\CourtController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DummyPaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VenueSettingsController;
 use App\Http\Controllers\PublicBookingController;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +44,9 @@ Route::get('/v/{slug}', [PublicBookingController::class, 'show'])->name('public.
 Route::post('/v/{slug}', [PublicBookingController::class, 'store'])->middleware('throttle:10,1')->name('public.book');
 Route::get('/v/{slug}/confirmed/{booking}', [PublicBookingController::class, 'confirmed'])->name('public.confirmed');
 
+// Player's ticket (signed link from the confirmation page and email)
+Route::get('/ticket/{booking}', [TicketController::class, 'show'])->whereNumber('booking')->middleware('signed:relative')->name('ticket.show');
+
 // Fake checkout (404s unless PAYMENT_DRIVER=dummy)
 Route::get('/pay/{ref}', [DummyPaymentController::class, 'show'])->name('pay.dummy');
 Route::post('/pay/{ref}', [DummyPaymentController::class, 'complete'])->middleware('throttle:20,1')->name('pay.dummy.complete');
@@ -63,6 +68,14 @@ Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::patch('/bookings/{booking}/paid', [BookingController::class, 'markPaid'])->name('bookings.paid');
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy'])->name('bookings.destroy');
+});
+
+// Front desk check-in (the address inside each player's QR code)
+Route::middleware(['auth', 'verified', 'role:super_admin|tenant_owner|staff', 'tenant.active'])->group(function () {
+    Route::get('/check-in', [CheckInController::class, 'index'])->name('checkin.index');
+    Route::get('/check-in/live', [CheckInController::class, 'live'])->name('checkin.live');
+    Route::get('/check-in/{code}', [CheckInController::class, 'show'])->name('checkin.show');
+    Route::post('/check-in/{code}', [CheckInController::class, 'store'])->name('checkin.store');
 });
 
 // Available while impersonating (the session holds the admin's id)

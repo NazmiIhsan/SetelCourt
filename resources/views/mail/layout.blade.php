@@ -28,6 +28,18 @@
 
                             @include('mail.partials.booking-details')
 
+                            @if ($showQr ?? false)
+                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;">
+                                    <tr>
+                                        <td align="center">
+                                            <img src="{{ $message->embedData(\App\Support\QrCode::png($booking->checkinUrl()), 'check-in-qr.png', 'image/png') }}" width="190" height="190" alt="Check-in code {{ $booking->checkin_code }}" style="display:block;">
+                                            <div style="font-family:Menlo, Consolas, monospace; font-size:18px; letter-spacing:3px; color:#0b1f3a;">{{ $booking->checkin_code }}</div>
+                                            <div style="margin-top:4px; font-size:13px; color:#64748b;">Show this at the counter when you arrive.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            @endif
+
                             @hasSection('button')
                                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
                                     <tr>

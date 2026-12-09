@@ -5,11 +5,13 @@
     // [route, active pattern, label, icon]
     $links = $isAdmin ? [
         ['admin.venues', 'admin.venues*', 'Venues', 'building'],
+        ['checkin.index', 'checkin.*', 'Check-in', 'qr-code-scan'],
         ['admin.users', 'admin.users*', 'Users', 'people'],
         ['admin.bookings', 'admin.bookings*', 'Bookings', 'calendar3'],
         ['admin.settings', 'admin.settings*', 'Platform', 'sliders'],
     ] : [
         ['dashboard', 'dashboard', 'Dashboard', 'speedometer2'],
+        ['checkin.index', 'checkin.*', 'Check-in', 'qr-code-scan'],
         ['bookings.index', 'bookings.*', 'Bookings', 'calendar3'],
         ['courts.index', 'courts.*', 'Courts', 'grid-1x2'],
         ['settings.edit', 'settings.*', 'Settings', 'sliders'],

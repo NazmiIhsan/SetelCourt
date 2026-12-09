@@ -1,4 +1,4 @@
-@extends('mail.layout')
+@extends('mail.layout', ['showQr' => true])
 
 @section('label', 'Booking confirmed')
 @section('title', 'See you on court!')
@@ -6,5 +6,5 @@
 @section('intro')
     Hi {{ $booking->customer_name }}, your court is booked. Here are the details.
 @endsection
-@section('button', 'Book another time')
-@section('url', route('public.venue', $booking->tenant->slug))
+@section('button', 'Open my ticket')
+@section('url', $booking->ticketUrl())
