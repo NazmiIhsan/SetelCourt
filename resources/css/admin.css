@@ -1,0 +1,18 @@
+/* Logged-in app only. AdminLTE's stylesheet already contains Bootstrap 5. */
+@import 'admin-lte/dist/css/adminlte.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+/* Compact density: Bootstrap sizes are rem-based, so this scales everything. */
+:root { font-size: 14px; }
+body { --bs-body-font-size: 1rem; }
+
+.card { --bs-card-spacer-x: .85rem; --bs-card-spacer-y: .65rem; --bs-card-cap-padding-y: .5rem; margin-bottom: .75rem; }
+.small-box { margin-bottom: .75rem; }
+.small-box > .inner { padding: .65rem .85rem; }
+.small-box > .inner h3 { font-size: 1.5rem; margin-bottom: 0; }
+.small-box > .inner p { margin-bottom: 0; }
+.app-content-header { padding: .75rem 0 .5rem; }
+.table > :not(caption) > * > * { vertical-align: middle; }
+
+/* The log out button is a <button>, so give it the same colour as the sidebar links. */
+.sidebar-menu button.nav-link { color: var(--lte-sidebar-color, #c2c7d0); }

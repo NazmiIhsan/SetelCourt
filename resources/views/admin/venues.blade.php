@@ -1,33 +1,32 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">All venues</h2></x-slot>
-    <div class="py-4 max-w-6xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        <div class="grid grid-cols-3 gap-3 text-center">
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ $stats['venues'] }}</div><div class="text-sm text-gray-500">Venues</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ $stats['active'] }}</div><div class="text-sm text-gray-500">Paying</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ $stats['trialing'] }}</div><div class="text-sm text-gray-500">On trial</div></div>
-        </div>
-        <div class="bg-white shadow-sm sm:rounded-lg overflow-x-auto">
-            <table class="w-full text-sm text-left">
-                <thead class="text-gray-500 border-b"><tr>
-                    <th class="px-3 py-1.5 text-left">Venue</th><th class="px-3 py-1.5 text-left">Plan</th><th class="px-3 py-1.5 text-left">Status</th><th class="px-3 py-1.5 text-left">Courts</th><th class="px-3 py-1.5 text-left">Bookings</th><th class="px-3 py-1.5 text-left"></th>
-                </tr></thead>
-                <tbody class="divide-y">
+    <x-slot name="title">All venues</x-slot>
+
+    <div class="row g-2">
+        <div class="col-4"><x-stat label="Venues" :value="$stats['venues']" icon="building" /></div>
+        <div class="col-4"><x-stat label="Paying" :value="$stats['active']" icon="cash-coin" color="success" /></div>
+        <div class="col-4"><x-stat label="On trial" :value="$stats['trialing']" icon="hourglass-split" color="warning" /></div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th class="ps-3">Venue</th><th>Plan</th><th>Status</th><th>Courts</th><th>Bookings</th><th></th></tr></thead>
+                <tbody>
                 @foreach ($tenants as $t)
                     <tr>
-                        <td class="px-3 py-1.5"><a class="text-indigo-600" href="{{ route('admin.venues.show', $t) }}">{{ $t->name }}</a><div class="text-xs text-gray-400">{{ $t->slug }}</div></td>
-                        <td class="px-3 py-1.5">{{ ucfirst($t->plan) }}</td>
-                        <td class="px-3 py-1.5">{{ ucfirst($t->subscription_status) }}@if ($t->subscription_status === 'trialing' && $t->trial_ends_at)<div class="text-xs text-gray-400">ends {{ $t->trial_ends_at->toFormattedDateString() }}</div>@endif</td>
-                        <td class="px-3 py-1.5">{{ $t->courts_count }}</td>
-                        <td class="px-3 py-1.5">{{ $t->bookings_count }}</td>
-                        <td class="px-3 py-1.5">
-                            <form method="POST" action="{{ route('admin.venues.update', $t) }}" class="flex gap-2">
+                        <td class="ps-3"><a href="{{ route('admin.venues.show', $t) }}">{{ $t->name }}</a><div class="small text-secondary">{{ $t->slug }}</div></td>
+                        <td>{{ ucfirst($t->plan) }}</td>
+                        <td>{{ ucfirst($t->subscription_status) }}@if ($t->subscription_status === 'trialing' && $t->trial_ends_at)<div class="small text-secondary">ends {{ $t->trial_ends_at->toFormattedDateString() }}</div>@endif</td>
+                        <td>{{ $t->courts_count }}</td>
+                        <td>{{ $t->bookings_count }}</td>
+                        <td class="pe-3">
+                            <form method="POST" action="{{ route('admin.venues.update', $t) }}" class="d-flex justify-content-end gap-1">
                                 @csrf @method('PATCH')
-                                <button name="action" value="extend_trial" class="text-indigo-600">Extend trial</button>
+                                <button name="action" value="extend_trial" class="btn btn-outline-primary btn-sm text-nowrap">Extend trial</button>
                                 @if ($t->subscription_status === 'canceled')
-                                    <button name="action" value="reactivate" class="text-green-700">Reactivate</button>
+                                    <button name="action" value="reactivate" class="btn btn-outline-success btn-sm">Reactivate</button>
                                 @else
-                                    <button name="action" value="suspend" class="text-red-600" onclick="return confirm('Suspend {{ $t->name }}?')">Suspend</button>
+                                    <button name="action" value="suspend" class="btn btn-outline-danger btn-sm" onclick="return confirm(@js('Suspend ' . $t->name . '?'))">Suspend</button>
                                 @endif
                             </form>
                         </td>

@@ -1,63 +1,76 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex justify-between items-center">
-            <h2 class="font-semibold text-lg text-gray-800 leading-tight">{{ $tenant->name }}</h2>
-            <a href="{{ route('admin.venues') }}" class="text-sm text-indigo-600">← All venues</a>
+    <x-slot name="title">{{ $tenant->name }}</x-slot>
+    <x-slot name="actions">
+        <div class="d-flex gap-1">
+            <a href="{{ route('admin.venues') }}" class="btn btn-outline-secondary btn-sm">← All venues</a>
+            <a href="{{ route('public.venue', $tenant->slug) }}" class="btn btn-outline-primary btn-sm">Public page</a>
         </div>
     </x-slot>
-    <div class="py-4 max-w-6xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        <x-input-error :messages="$errors->all()" />
 
-        <div class="grid grid-cols-4 gap-3 text-center">
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">RM {{ number_format($revenue / 100, 2) }}</div><div class="text-sm text-gray-500">Confirmed revenue</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ $courts->count() }}</div><div class="text-sm text-gray-500">Courts</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ ucfirst($tenant->subscription_status) }}</div><div class="text-sm text-gray-500">Status</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-lg">{{ sprintf('%02d:00–%02d:00', $tenant->opens_at, $tenant->closes_at) }}</div><div class="text-sm text-gray-500">Hours</div></div>
+    @if ($errors->any())<div class="alert alert-danger py-2">{{ implode(' ', $errors->all()) }}</div>@endif
+
+    <div class="row g-2">
+        <div class="col-6 col-lg-3"><x-stat label="Confirmed revenue" :value="'RM ' . number_format($revenue / 100, 2)" icon="cash" color="success" /></div>
+        <div class="col-6 col-lg-3"><x-stat label="Courts" :value="$courts->count()" icon="grid-1x2" /></div>
+        <div class="col-6 col-lg-3"><x-stat label="Status" :value="ucfirst($tenant->subscription_status)" icon="toggle-on" color="info" /></div>
+        <div class="col-6 col-lg-3"><x-stat label="Hours" :value="sprintf('%02d:00–%02d:00', $tenant->opens_at, $tenant->closes_at)" icon="clock" color="secondary" /></div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">Subscription</h3></div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('admin.venues.plan', $tenant) }}" class="row g-2 align-items-end">
+                @csrf @method('PATCH')
+                <div class="col-sm">
+                    <label for="plan" class="form-label mb-1">Plan</label>
+                    <select id="plan" name="plan" class="form-select form-select-sm">
+                        @foreach ($plans as $key => $p)<option value="{{ $key }}" @selected($tenant->plan === $key)>{{ $p['label'] }} (RM {{ $p['price_myr'] }})</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-sm">
+                    <label for="subscription_status" class="form-label mb-1">Status</label>
+                    <select id="subscription_status" name="subscription_status" class="form-select form-select-sm">
+                        @foreach (['trialing', 'active', 'past_due', 'canceled'] as $st)<option value="{{ $st }}" @selected($tenant->subscription_status === $st)>{{ ucfirst(str_replace('_', ' ', $st)) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-sm-auto"><button class="btn btn-primary btn-sm">Save</button></div>
+            </form>
         </div>
+    </div>
 
-        <form method="POST" action="{{ route('admin.venues.plan', $tenant) }}" class="bg-white p-4 shadow-sm sm:rounded-lg flex gap-3 items-end">
-            @csrf @method('PATCH')
-            <div>
-                <x-input-label for="plan" value="Plan" />
-                <select id="plan" name="plan" class="block mt-1 border-gray-300 rounded-md">
-                    @foreach ($plans as $key => $p)<option value="{{ $key }}" @selected($tenant->plan === $key)>{{ $p['label'] }} (RM {{ $p['price_myr'] }})</option>@endforeach
-                </select>
-            </div>
-            <div>
-                <x-input-label for="subscription_status" value="Status" />
-                <select id="subscription_status" name="subscription_status" class="block mt-1 border-gray-300 rounded-md">
-                    @foreach (['trialing', 'active', 'past_due', 'canceled'] as $st)<option value="{{ $st }}" @selected($tenant->subscription_status === $st)>{{ ucfirst(str_replace('_', ' ', $st)) }}</option>@endforeach
-                </select>
-            </div>
-            <x-primary-button>Save</x-primary-button>
-            <a class="text-sm text-indigo-600 ml-auto" href="{{ route('public.venue', $tenant->slug) }}">Public page →</a>
-        </form>
-
-        <div class="bg-white shadow-sm sm:rounded-lg">
-            <div class="p-3 font-medium border-b">Users</div>
-            <div class="divide-y">
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">Users</h3></div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <tbody>
                 @foreach ($users as $u)
-                    <div class="p-3 flex justify-between items-center text-sm">
-                        <div>{{ $u->name }} · {{ $u->email }} <span class="text-gray-400">{{ $u->roles->pluck('name')->join(', ') }}</span>@if ($u->disabled_at) <span class="text-red-600">disabled</span>@endif</div>
-                        <form method="POST" action="{{ route('admin.users.impersonate', $u) }}">@csrf<button class="text-indigo-600">Login as</button></form>
-                    </div>
+                    <tr>
+                        <td class="ps-3">{{ $u->name }}@if ($u->disabled_at) <span class="badge text-bg-danger">disabled</span>@endif</td>
+                        <td>{{ $u->email }}</td>
+                        <td class="text-secondary">{{ $u->roles->pluck('name')->join(', ') }}</td>
+                        <td class="text-end pe-3"><form method="POST" action="{{ route('admin.users.impersonate', $u) }}">@csrf<button class="btn btn-outline-primary btn-sm">Login as</button></form></td>
+                    </tr>
                 @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-2">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Courts</h3></div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($courts as $c)<li class="list-group-item py-1">{{ $c->name }} · RM {{ number_format($c->hourly_rate_cents / 100, 2) }}/hr</li>@empty<li class="list-group-item py-1 text-secondary">None</li>@endforelse
+                </ul>
             </div>
         </div>
-
-        <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-3 font-medium border-b">Courts</div>
-                <div class="divide-y text-sm">
-                    @forelse ($courts as $c)<div class="p-3">{{ $c->name }} · RM {{ number_format($c->hourly_rate_cents / 100, 2) }}/hr</div>@empty<div class="p-3 text-gray-500">None</div>@endforelse
-                </div>
-            </div>
-            <div class="bg-white shadow-sm sm:rounded-lg">
-                <div class="p-3 font-medium border-b">Recent bookings</div>
-                <div class="divide-y text-sm">
-                    @forelse ($recent as $b)<div class="p-3 {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">{{ $b->court->name }} · {{ $b->customer_name }}<div class="text-gray-500">{{ $b->starts_at->format('D j M, H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }}</div></div>@empty<div class="p-3 text-gray-500">None</div>@endforelse
-                </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Recent bookings</h3></div>
+                <ul class="list-group list-group-flush">
+                    @forelse ($recent as $b)<li class="list-group-item py-1 {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">{{ $b->court->name }} · {{ $b->customer_name }}<div class="small text-secondary">{{ $b->starts_at->format('D j M, H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }}</div></li>@empty<li class="list-group-item py-1 text-secondary">None</li>@endforelse
+                </ul>
             </div>
         </div>
     </div>

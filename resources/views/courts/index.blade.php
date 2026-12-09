@@ -1,32 +1,39 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Courts</h2></x-slot>
-    <div class="py-4 max-w-4xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        @if (auth()->user()->tenant)
-            <div class="text-sm text-gray-600">Your player booking page: <a class="text-indigo-600 underline" href="{{ route('public.venue', auth()->user()->tenant->slug) }}">{{ route('public.venue', auth()->user()->tenant->slug) }}</a></div>
-        @endif
-        <form method="POST" action="{{ route('courts.store') }}" class="bg-white p-4 shadow-sm sm:rounded-lg flex gap-3 items-end">
-            @csrf
-            <div class="flex-1">
-                <x-input-label for="name" value="Court name" />
-                <x-text-input id="name" name="name" class="block mt-1 w-full" :value="old('name')" required />
-                <x-input-error :messages="$errors->get('name')" class="mt-2" />
-            </div>
-            <div>
-                <x-input-label for="hourly_rate" value="Rate per hour (RM)" />
-                <x-text-input id="hourly_rate" name="hourly_rate" type="number" step="0.01" min="0" class="block mt-1 w-32" :value="old('hourly_rate')" required />
-            </div>
-            <x-primary-button>Add court</x-primary-button>
-        </form>
-        <div class="bg-white shadow-sm sm:rounded-lg divide-y">
-            @forelse ($courts as $court)
-                <div class="p-3 flex justify-between items-center">
-                    <div>{{ $court->name }} <span class="text-gray-500">· RM {{ number_format($court->hourly_rate_cents / 100, 2) }}/hr</span></div>
-                    <form method="POST" action="{{ route('courts.destroy', $court) }}">@csrf @method('DELETE')<button class="text-red-600 text-sm">Remove</button></form>
-                </div>
-            @empty
-                <div class="p-3 text-gray-500">No courts yet. Add your first court above.</div>
-            @endforelse
+    <x-slot name="title">Courts</x-slot>
+    @if (auth()->user()->tenant)
+        <x-slot name="actions"><a class="btn btn-outline-primary btn-sm" href="{{ route('public.venue', auth()->user()->tenant->slug) }}"><i class="bi bi-box-arrow-up-right"></i> Player booking page</a></x-slot>
+    @endif
+
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">Add a court</h3></div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('courts.store') }}" class="row g-2 align-items-start">
+                @csrf
+                <div class="col-md"><x-field name="name" label="Court name" :value="old('name')" required /></div>
+                <div class="col-md-3"><x-field name="hourly_rate" label="Rate per hour (RM)" type="number" step="0.01" min="0" :value="old('hourly_rate')" required /></div>
+                <div class="col-md-auto"><div class="form-label mb-1 d-none d-md-block">&nbsp;</div><button class="btn btn-primary btn-sm">Add court</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th class="ps-3">Court</th><th>Rate per hour</th><th></th></tr></thead>
+                <tbody>
+                @forelse ($courts as $court)
+                    <tr>
+                        <td class="ps-3">{{ $court->name }}</td>
+                        <td>RM {{ number_format($court->hourly_rate_cents / 100, 2) }}</td>
+                        <td class="text-end pe-3">
+                            <form method="POST" action="{{ route('courts.destroy', $court) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Remove</button></form>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="3" class="ps-3 text-secondary">No courts yet. Add your first court above.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </x-app-layout>

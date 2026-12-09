@@ -1,27 +1,15 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Venue settings</h2></x-slot>
-    <div class="py-4 max-w-xl mx-auto px-3 sm:px-4">
-        @if (session('status'))<div class="text-green-700 mb-3">{{ session('status') }}</div>@endif
-        <form method="POST" action="{{ route('settings.update') }}" class="bg-white p-4 shadow-sm sm:rounded-lg space-y-4">
-            @csrf @method('PATCH')
-            <div>
-                <x-input-label for="name" value="Venue name" />
-                <x-text-input id="name" name="name" class="block mt-1 w-full" :value="old('name', $tenant->name)" required />
-                <x-input-error :messages="$errors->get('name')" class="mt-1" />
+    <x-slot name="title">Venue settings</x-slot>
+
+    <form method="POST" action="{{ route('settings.update') }}" class="card">
+        @csrf @method('PATCH')
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-6"><x-field name="name" label="Venue name" :value="old('name', $tenant->name)" required /></div>
+                <div class="col-6 col-md-3"><x-field name="opens_at" label="Opens (hour, 0–23)" type="number" min="0" max="23" :value="old('opens_at', $tenant->opens_at)" required /></div>
+                <div class="col-6 col-md-3"><x-field name="closes_at" label="Closes (hour, 1–24)" type="number" min="1" max="24" :value="old('closes_at', $tenant->closes_at)" required /></div>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <x-input-label for="opens_at" value="Opens (hour, 0–23)" />
-                    <x-text-input id="opens_at" name="opens_at" type="number" min="0" max="23" class="block mt-1 w-full" :value="old('opens_at', $tenant->opens_at)" required />
-                    <x-input-error :messages="$errors->get('opens_at')" class="mt-1" />
-                </div>
-                <div>
-                    <x-input-label for="closes_at" value="Closes (hour, 1–24)" />
-                    <x-text-input id="closes_at" name="closes_at" type="number" min="1" max="24" class="block mt-1 w-full" :value="old('closes_at', $tenant->closes_at)" required />
-                    <x-input-error :messages="$errors->get('closes_at')" class="mt-1" />
-                </div>
-            </div>
-            <x-primary-button>Save</x-primary-button>
-        </form>
-    </div>
+        </div>
+        <div class="card-footer"><button class="btn btn-primary btn-sm">Save</button></div>
+    </form>
 </x-app-layout>

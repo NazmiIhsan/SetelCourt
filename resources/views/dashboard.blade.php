@@ -1,87 +1,103 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">{{ $tenant?->name ?? __('Dashboard') }}</h2></x-slot>
+    <x-slot name="title">{{ $tenant?->name ?? 'Dashboard' }}</x-slot>
 
-    <div class="py-4 max-w-6xl mx-auto px-3 sm:px-4 space-y-3">
     @if (! $tenant)
-        <div class="bg-white p-4 shadow-sm sm:rounded-lg text-gray-600">This account isn't linked to a venue yet.</div>
+        <div class="card"><div class="card-body text-secondary">This account isn't linked to a venue yet.</div></div>
     @else
         @if (! is_null($trialDaysLeft))
-            <div class="bg-indigo-50 text-indigo-900 px-4 py-3 sm:rounded-lg flex justify-between items-center text-sm">
+            <div class="alert alert-info py-2 d-flex justify-content-between align-items-center">
                 <span>Free trial: {{ $trialDaysLeft }} {{ Str::plural('day', $trialDaysLeft) }} left.</span>
-                <a href="{{ route('billing') }}" class="font-medium underline">Choose a plan</a>
+                <a href="{{ route('billing') }}" class="alert-link">Choose a plan</a>
             </div>
         @endif
 
         @if ($courts->isEmpty())
-            <div class="bg-white p-4 shadow-sm sm:rounded-lg space-y-3">
-                <div class="font-semibold">Get started</div>
-                <ol class="text-sm text-gray-700 space-y-1 list-decimal list-inside">
-                    <li><a class="text-indigo-600 underline" href="{{ route('courts.index') }}">Add your courts</a> and hourly rates</li>
-                    <li><a class="text-indigo-600 underline" href="{{ route('settings.edit') }}">Set your opening hours</a></li>
-                    <li>Share your booking page with players</li>
-                </ol>
+            <div class="card card-primary card-outline">
+                <div class="card-header"><h3 class="card-title">Get started</h3></div>
+                <div class="card-body">
+                    <ol class="mb-0">
+                        <li><a href="{{ route('courts.index') }}">Add your courts</a> and hourly rates</li>
+                        <li><a href="{{ route('settings.edit') }}">Set your opening hours</a></li>
+                        <li>Share your booking page with players</li>
+                    </ol>
+                </div>
             </div>
         @endif
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Today's bookings</div><div class="text-lg mt-1">{{ $todays->count() }}</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Court usage today</div><div class="text-lg mt-1">{{ $utilization }}%</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Upcoming bookings</div><div class="text-lg mt-1">{{ $upcomingCount }}</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg"><div class="text-sm text-gray-500">Revenue today</div><div class="text-lg mt-1">RM {{ number_format($revenueToday / 100, 2) }}</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this week</div><div class="text-lg mt-1">RM {{ number_format($revenueWeek / 100, 2) }}</div></div>
-            <div class="bg-white p-3 shadow-sm sm:rounded-lg col-span-1 lg:col-span-2"><div class="text-sm text-gray-500">Revenue this month</div><div class="text-lg mt-1">RM {{ number_format($revenueMonth / 100, 2) }}</div><div class="text-xs text-gray-500 mt-1">RM {{ number_format($receivedMonth / 100, 2) }} received so far</div></div>
+        <div class="row g-2">
+            <div class="col-6 col-lg-4 col-xxl-2"><x-stat label="Today's bookings" :value="$todays->count()" icon="calendar-check" /></div>
+            <div class="col-6 col-lg-4 col-xxl-2"><x-stat label="Court usage today" :value="$utilization . '%'" icon="pie-chart" color="info" /></div>
+            <div class="col-6 col-lg-4 col-xxl-2"><x-stat label="Upcoming bookings" :value="$upcomingCount" icon="clock" color="secondary" /></div>
+            <div class="col-6 col-lg-4 col-xxl-2"><x-stat label="Revenue today" :value="'RM ' . number_format($revenueToday / 100, 2)" icon="cash" color="success" /></div>
+            <div class="col-6 col-lg-4 col-xxl-2"><x-stat label="Revenue this week" :value="'RM ' . number_format($revenueWeek / 100, 2)" icon="graph-up" color="success" /></div>
+            <div class="col-6 col-lg-4 col-xxl-2">
+                <x-stat label="Revenue this month" :value="'RM ' . number_format($revenueMonth / 100, 2)" icon="wallet2" color="success">
+                    <small>RM {{ number_format($receivedMonth / 100, 2) }} received so far</small>
+                </x-stat>
+            </div>
         </div>
 
-        <div class="grid lg:grid-cols-3 gap-3">
-            <div class="lg:col-span-2 bg-white shadow-sm sm:rounded-lg">
-                <div class="p-3 border-b flex justify-between items-center">
-                    <div class="font-medium">Today · {{ today()->format('l, j F') }}</div>
-                    <a href="{{ route('bookings.index') }}" class="text-sm text-indigo-600">Manage bookings</a>
+        <div class="row g-2">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Today · {{ today()->format('l, j F') }}</h3>
+                        <div class="card-tools"><a href="{{ route('bookings.index') }}">Manage bookings</a></div>
+                    </div>
+                    <div class="card-body p-0 table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead><tr><th class="ps-3">Time</th><th>Court</th><th class="pe-3">Customer</th></tr></thead>
+                            <tbody>
+                            @forelse ($todays as $b)
+                                <tr>
+                                    <td class="ps-3 text-nowrap">{{ $b->starts_at->format('g:i A') }}–{{ $b->ends_at->format('g:i A') }}</td>
+                                    <td>{{ $b->court->name }}</td>
+                                    <td class="pe-3">{{ $b->customer_name }} @if ($b->source === 'online')<span class="badge text-bg-primary">online</span>@endif</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3" class="ps-3 text-secondary">No bookings today.</td></tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="divide-y text-sm">
-                    @forelse ($todays as $b)
-                        <div class="p-3 flex justify-between">
-                            <div>{{ $b->starts_at->format('g:i A') }}–{{ $b->ends_at->format('g:i A') }} · {{ $b->court->name }}</div>
-                            <div class="text-gray-600">{{ $b->customer_name }} @if ($b->source === 'online')<span class="text-xs bg-indigo-100 text-indigo-700 rounded px-1">online</span>@endif</div>
+
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Your booking page</h3></div>
+                    <div class="card-body">
+                        <div class="input-group input-group-sm">
+                            <input readonly value="{{ route('public.venue', $tenant->slug) }}" onclick="this.select()" class="form-control" aria-label="Booking page link">
+                            <a class="btn btn-primary" href="{{ route('public.venue', $tenant->slug) }}">Open page</a>
                         </div>
-                    @empty
-                        <div class="p-3 text-gray-500">No bookings today.</div>
-                    @endforelse
+                    </div>
                 </div>
             </div>
 
-            <div class="space-y-3">
-                <div class="bg-white p-3 shadow-sm sm:rounded-lg">
-                    <div class="font-medium mb-3">Next 7 days</div>
-                    <div class="space-y-2">
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Next 7 days</h3></div>
+                    <div class="card-body">
                         @foreach ($week as $d)
-                            <div class="flex items-center gap-2 text-xs">
-                                <div class="w-14 text-gray-500">{{ $d['day']->isToday() ? 'Today' : $d['day']->format('D j') }}</div>
-                                <div class="flex-1 bg-gray-100 rounded h-3"><div class="bg-indigo-500 h-3 rounded" style="width: {{ $d['count'] / $weekMax * 100 }}%"></div></div>
-                                <div class="w-4 text-right">{{ $d['count'] }}</div>
+                            <div class="d-flex align-items-center gap-2 small mb-1">
+                                <div class="text-secondary" style="width:3.5rem">{{ $d['day']->isToday() ? 'Today' : $d['day']->format('D j') }}</div>
+                                <div class="progress flex-grow-1" style="height:.75rem"><div class="progress-bar" style="width: {{ $d['count'] / $weekMax * 100 }}%"></div></div>
+                                <div class="text-end" style="width:1.5rem">{{ $d['count'] }}</div>
                             </div>
                         @endforeach
                     </div>
                 </div>
 
-                <div class="bg-white p-3 shadow-sm sm:rounded-lg text-sm space-y-2">
-                    <div class="font-medium">Your booking page</div>
-                    <input readonly value="{{ route('public.venue', $tenant->slug) }}" onclick="this.select()" class="w-full text-xs border-gray-300 rounded-md">
-                    <a class="text-indigo-600" href="{{ route('public.venue', $tenant->slug) }}">Open page →</a>
-                </div>
-
-                <div class="bg-white shadow-sm sm:rounded-lg">
-                    <div class="p-3 font-medium border-b">Latest online bookings</div>
-                    <div class="divide-y text-sm">
+                <div class="card">
+                    <div class="card-header"><h3 class="card-title">Latest online bookings</h3></div>
+                    <ul class="list-group list-group-flush">
                         @forelse ($recentOnline as $b)
-                            <div class="px-3 py-1.5">{{ $b->customer_name }}<div class="text-gray-500 text-xs">{{ $b->court->name }} · {{ $b->starts_at->format('D j M, g:i A') }}</div></div>
+                            <li class="list-group-item py-1">{{ $b->customer_name }}<div class="small text-secondary">{{ $b->court->name }} · {{ $b->starts_at->format('D j M, g:i A') }}</div></li>
                         @empty
-                            <div class="px-3 py-1.5 text-gray-500">None yet.</div>
+                            <li class="list-group-item py-1 text-secondary">None yet.</li>
                         @endforelse
-                    </div>
+                    </ul>
                 </div>
             </div>
         </div>
     @endif
-    </div>
 </x-app-layout>

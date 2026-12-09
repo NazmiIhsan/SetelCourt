@@ -1,22 +1,25 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Billing</h2></x-slot>
-    <div class="py-4 max-w-4xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-amber-700">{{ session('status') }}</div>@endif
-        @if ($tenant)
-            <p class="text-gray-600">{{ $tenant->name }} · {{ ucfirst($tenant->subscription_status) }}
-                @if ($tenant->subscription_status === 'trialing' && $tenant->trial_ends_at) · trial ends {{ $tenant->trial_ends_at->toFormattedDateString() }} @endif
-            </p>
-            <div class="grid grid-cols-3 gap-3">
-                @foreach ($plans as $key => $plan)
-                    <form method="POST" action="{{ route('billing.activate') }}" class="bg-white p-4 shadow-sm sm:rounded-lg {{ $tenant->plan === $key ? 'ring-2 ring-indigo-500' : '' }}">
+    <x-slot name="title">Billing</x-slot>
+    <x-slot name="statusClass">alert-warning</x-slot>
+
+    @if ($tenant)
+        <p class="text-secondary mb-2">{{ $tenant->name }} · {{ ucfirst($tenant->subscription_status) }}
+            @if ($tenant->subscription_status === 'trialing' && $tenant->trial_ends_at) · trial ends {{ $tenant->trial_ends_at->toFormattedDateString() }} @endif
+        </p>
+        <div class="row g-2">
+            @foreach ($plans as $key => $plan)
+                <div class="col-md">
+                    <form method="POST" action="{{ route('billing.activate') }}" class="card h-100 text-center {{ $tenant->plan === $key ? 'card-primary card-outline' : '' }}">
                         @csrf <input type="hidden" name="plan" value="{{ $key }}">
-                        <div class="font-semibold">{{ $plan['label'] }}</div>
-                        <div class="text-lg my-2">RM {{ $plan['price_myr'] }}<span class="text-sm text-gray-500">/mo</span></div>
-                        <div class="text-sm text-gray-500 mb-3">{{ $plan['max_courts'] ? "Up to {$plan['max_courts']} courts" : 'Unlimited courts' }}</div>
-                        <x-primary-button>Choose</x-primary-button>
+                        <div class="card-body">
+                            <h3 class="h5">{{ $plan['label'] }}</h3>
+                            <div class="fs-3">RM {{ $plan['price_myr'] }}<span class="fs-6 text-secondary">/mo</span></div>
+                            <p class="text-secondary">{{ $plan['max_courts'] ? "Up to {$plan['max_courts']} courts" : 'Unlimited courts' }}</p>
+                            <button class="btn btn-primary btn-sm w-100">Choose</button>
+                        </div>
                     </form>
-                @endforeach
-            </div>
-        @endif
-    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
 </x-app-layout>

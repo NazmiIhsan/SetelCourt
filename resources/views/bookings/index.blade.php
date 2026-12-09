@@ -1,54 +1,59 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Bookings</h2></x-slot>
-    <div class="py-4 max-w-4xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        <form method="POST" action="{{ route('bookings.store') }}" class="bg-white p-4 shadow-sm sm:rounded-lg grid grid-cols-2 gap-3">
-            @csrf
-            <div>
-                <x-input-label for="court_id" value="Court" />
-                <select id="court_id" name="court_id" class="block mt-1 w-full border-gray-300 rounded-md" required>
-                    @foreach ($courts as $court)<option value="{{ $court->id }}">{{ $court->name }}</option>@endforeach
-                </select>
-                <x-input-error :messages="$errors->get('court_id')" class="mt-2" />
-            </div>
-            <div>
-                <x-input-label for="customer_name" value="Customer name" />
-                <x-text-input id="customer_name" name="customer_name" class="block mt-1 w-full" :value="old('customer_name')" required />
-            </div>
-            <div>
-                <x-input-label for="starts_at" value="Start" />
-                <x-text-input id="starts_at" name="starts_at" type="datetime-local" class="block mt-1 w-full" :value="old('starts_at')" required />
-                <x-input-error :messages="$errors->get('starts_at')" class="mt-2" />
-            </div>
-            <div>
-                <x-input-label for="hours" value="Hours" />
-                <x-text-input id="hours" name="hours" type="number" min="1" max="6" class="block mt-1 w-full" :value="old('hours', 1)" required />
-            </div>
-            <div class="col-span-2"><x-primary-button>Book</x-primary-button></div>
-        </form>
-        <div class="bg-white shadow-sm sm:rounded-lg divide-y">
-            @forelse ($bookings as $b)
-                <div class="p-3 flex justify-between items-center {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
-                    <div>
-                        {{ $b->court->name }} · {{ $b->customer_name }}
-                        <div class="text-sm text-gray-500">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}
-                            @if ($b->status === 'confirmed' || $b->payment_status === 'refunded')
-                                · <span class="{{ $b->payment_status === 'paid' ? 'text-green-700' : 'text-amber-700' }}">{{ $b->payment_status === 'unpaid' ? 'not paid yet' : $b->payment_status }}</span>
-                            @endif
-                        </div>
-                    </div>
-                    @if ($b->status === 'confirmed')
-                        <div class="flex gap-3">
-                            @if ($b->payment_status === 'unpaid')
-                                <form method="POST" action="{{ route('bookings.paid', $b) }}">@csrf @method('PATCH')<button class="text-green-700 text-sm">Mark paid</button></form>
-                            @endif
-                            <form method="POST" action="{{ route('bookings.destroy', $b) }}">@csrf @method('DELETE')<button class="text-red-600 text-sm">Cancel</button></form>
-                        </div>
-                    @endif
+    <x-slot name="title">Bookings</x-slot>
+
+    <div class="card">
+        <div class="card-header"><h3 class="card-title">New booking</h3></div>
+        <div class="card-body">
+            <form method="POST" action="{{ route('bookings.store') }}" class="row g-2 align-items-start">
+                @csrf
+                <div class="col-sm-6 col-lg">
+                    <label for="court_id" class="form-label mb-1">Court</label>
+                    <select id="court_id" name="court_id" class="form-select form-select-sm @error('court_id') is-invalid @enderror" required>
+                        @foreach ($courts as $court)<option value="{{ $court->id }}">{{ $court->name }}</option>@endforeach
+                    </select>
+                    @error('court_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
-            @empty
-                <div class="p-3 text-gray-500">No bookings yet.</div>
-            @endforelse
+                <div class="col-sm-6 col-lg"><x-field name="customer_name" label="Customer name" :value="old('customer_name')" required /></div>
+                <div class="col-sm-6 col-lg"><x-field name="starts_at" label="Start" type="datetime-local" :value="old('starts_at')" required /></div>
+                <div class="col-sm-6 col-lg-2"><x-field name="hours" label="Hours" type="number" min="1" max="6" :value="old('hours', 1)" required /></div>
+                <div class="col-lg-auto"><div class="form-label mb-1 d-none d-lg-block">&nbsp;</div><button class="btn btn-primary btn-sm">Book</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th class="ps-3">When</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+                <tbody>
+                @forelse ($bookings as $b)
+                    <tr class="{{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
+                        <td class="ps-3 text-nowrap">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
+                        <td>{{ $b->court->name }}</td>
+                        <td>{{ $b->customer_name }}</td>
+                        <td class="text-nowrap">RM {{ number_format($b->total_cents / 100, 2) }}</td>
+                        <td><span class="badge text-bg-{{ ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'secondary'][$b->status] ?? 'secondary' }}">{{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}</span></td>
+                        <td>
+                            @if ($b->status === 'confirmed' || $b->payment_status === 'refunded')
+                                <span class="{{ $b->payment_status === 'paid' ? 'text-success' : 'text-warning-emphasis' }}">{{ $b->payment_status === 'unpaid' ? 'not paid yet' : $b->payment_status }}</span>
+                            @endif
+                        </td>
+                        <td class="pe-3">
+                            @if ($b->status === 'confirmed')
+                                <div class="d-flex justify-content-end gap-1">
+                                    @if ($b->payment_status === 'unpaid')
+                                        <form method="POST" action="{{ route('bookings.paid', $b) }}">@csrf @method('PATCH')<button class="btn btn-outline-success btn-sm text-nowrap">Mark paid</button></form>
+                                    @endif
+                                    <form method="POST" action="{{ route('bookings.destroy', $b) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Cancel</button></form>
+                                </div>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="7" class="ps-3 text-secondary">No bookings yet.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </x-app-layout>

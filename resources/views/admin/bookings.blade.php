@@ -1,33 +1,50 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">All bookings</h2></x-slot>
-    <div class="py-4 max-w-6xl mx-auto px-3 sm:px-4 space-y-3">
-        @if (session('status'))<div class="text-green-700">{{ session('status') }}</div>@endif
-        <form method="GET" class="flex gap-2 flex-wrap">
-            <x-text-input name="q" :value="$q" placeholder="Customer name or phone" class="w-64" />
-            <select name="venue" class="border-gray-300 rounded-md">
-                <option value="">All venues</option>
-                @foreach ($venues as $v)<option value="{{ $v->id }}" @selected((string) request('venue') === (string) $v->id)>{{ $v->name }}</option>@endforeach
-            </select>
-            <select name="status" class="border-gray-300 rounded-md">
-                <option value="">Any status</option>
-                @foreach (['confirmed', 'cancelled'] as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>@endforeach
-            </select>
-            <x-primary-button>Filter</x-primary-button>
-        </form>
-        <div class="bg-white shadow-sm sm:rounded-lg divide-y">
-            @forelse ($bookings as $b)
-                <div class="p-3 flex justify-between items-center text-sm {{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
-                    <div>
-                        <span class="text-gray-400">{{ $b->tenant->name }}</span> · {{ $b->court->name }} · {{ $b->customer_name }} {{ $b->customer_phone }}
-                        <div class="text-gray-500">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }} · RM {{ number_format($b->total_cents / 100, 2) }} · {{ $b->status }} · {{ $b->payment_status }} · {{ $b->source }}</div>
-                    </div>
-                    @if ($b->status === 'confirmed')
-                        <form method="POST" action="{{ route('admin.bookings.cancel', $b->id) }}" onsubmit="return confirm('Cancel this booking?')">@csrf @method('DELETE')<button class="text-red-600">Cancel</button></form>
-                    @endif
+    <x-slot name="title">All bookings</x-slot>
+
+    <div class="card">
+        <div class="card-header">
+            <form method="GET" class="row g-2">
+                <div class="col-md"><input name="q" value="{{ $q }}" placeholder="Customer name or phone" aria-label="Customer name or phone" class="form-control form-control-sm"></div>
+                <div class="col-md-3">
+                    <select name="venue" class="form-select form-select-sm" aria-label="Venue">
+                        <option value="">All venues</option>
+                        @foreach ($venues as $v)<option value="{{ $v->id }}" @selected((string) request('venue') === (string) $v->id)>{{ $v->name }}</option>@endforeach
+                    </select>
                 </div>
-            @empty
-                <div class="p-3 text-gray-500">No bookings match.</div>
-            @endforelse
+                <div class="col-md-2">
+                    <select name="status" class="form-select form-select-sm" aria-label="Status">
+                        <option value="">Any status</option>
+                        @foreach (['confirmed', 'cancelled'] as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>@endforeach
+                    </select>
+                </div>
+                <div class="col-md-auto"><button class="btn btn-primary btn-sm">Filter</button></div>
+            </form>
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead><tr><th class="ps-3">When</th><th>Venue</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th>Source</th><th></th></tr></thead>
+                <tbody>
+                @forelse ($bookings as $b)
+                    <tr class="{{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
+                        <td class="ps-3 text-nowrap">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
+                        <td>{{ $b->tenant->name }}</td>
+                        <td>{{ $b->court->name }}</td>
+                        <td>{{ $b->customer_name }}<div class="small text-secondary">{{ $b->customer_phone }}</div></td>
+                        <td class="text-nowrap">RM {{ number_format($b->total_cents / 100, 2) }}</td>
+                        <td>{{ $b->status }}</td>
+                        <td>{{ $b->payment_status }}</td>
+                        <td>{{ $b->source }}</td>
+                        <td class="text-end pe-3">
+                            @if ($b->status === 'confirmed')
+                                <form method="POST" action="{{ route('admin.bookings.cancel', $b->id) }}" onsubmit="return confirm('Cancel this booking?')">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Cancel</button></form>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="9" class="ps-3 text-secondary">No bookings match.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </x-app-layout>

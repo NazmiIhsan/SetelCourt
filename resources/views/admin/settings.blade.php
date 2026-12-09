@@ -1,47 +1,35 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-lg text-gray-800 leading-tight">Platform settings</h2></x-slot>
-    <div class="py-4 max-w-3xl mx-auto px-3 sm:px-4">
-        @if (session('status'))<div class="text-green-700 mb-3">{{ session('status') }}</div>@endif
-        <form method="POST" action="{{ route('admin.settings.update') }}" class="bg-white p-4 shadow-sm sm:rounded-lg space-y-3">
-            @csrf @method('PUT')
-            <div class="grid grid-cols-3 gap-3">
-                <div>
-                    <x-input-label for="trial_days" value="Trial length (days)" />
-                    <x-text-input id="trial_days" name="trial_days" type="number" class="block mt-1 w-full" :value="old('trial_days', $trialDays)" required />
-                    <x-input-error :messages="$errors->get('trial_days')" class="mt-1" />
-                </div>
-                <div>
-                    <x-input-label for="opens_at" value="Default opens (hour)" />
-                    <x-text-input id="opens_at" name="opens_at" type="number" class="block mt-1 w-full" :value="old('opens_at', $opensAt)" required />
-                    <x-input-error :messages="$errors->get('opens_at')" class="mt-1" />
-                </div>
-                <div>
-                    <x-input-label for="closes_at" value="Default closes (hour)" />
-                    <x-text-input id="closes_at" name="closes_at" type="number" class="block mt-1 w-full" :value="old('closes_at', $closesAt)" required />
-                    <x-input-error :messages="$errors->get('closes_at')" class="mt-1" />
+    <x-slot name="title">Platform settings</x-slot>
+
+    <form method="POST" action="{{ route('admin.settings.update') }}">
+        @csrf @method('PUT')
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">New venues</h3></div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-4"><x-field name="trial_days" label="Trial length (days)" type="number" :value="old('trial_days', $trialDays)" required /></div>
+                    <div class="col-md-4"><x-field name="opens_at" label="Default opens (hour)" type="number" :value="old('opens_at', $opensAt)" required /></div>
+                    <div class="col-md-4"><x-field name="closes_at" label="Default closes (hour)" type="number" :value="old('closes_at', $closesAt)" required /></div>
                 </div>
             </div>
-            <div>
-                <div class="font-medium mb-2">Plans</div>
-                <div class="space-y-3">
-                    @foreach ($plans as $key => $p)
-                        <div class="grid grid-cols-3 gap-3 items-end">
-                            <div class="pb-2">{{ $p['label'] }}</div>
-                            <div>
-                                <x-input-label :for="'price_'.$key" value="Price (RM / month)" />
-                                <x-text-input :id="'price_'.$key" name="plans[{{ $key }}][price_myr]" type="number" min="0" class="block mt-1 w-full" :value="old('plans.'.$key.'.price_myr', $p['price_myr'])" required />
-                                <x-input-error :messages="$errors->get('plans.'.$key.'.price_myr')" class="mt-1" />
-                            </div>
-                            <div>
-                                <x-input-label :for="'max_'.$key" value="Max courts (blank = unlimited)" />
-                                <x-text-input :id="'max_'.$key" name="plans[{{ $key }}][max_courts]" type="number" min="1" class="block mt-1 w-full" :value="old('plans.'.$key.'.max_courts', $p['max_courts'])" />
-                                <x-input-error :messages="$errors->get('plans.'.$key.'.max_courts')" class="mt-1" />
-                            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">Plans</h3></div>
+            <div class="card-body">
+                @foreach ($plans as $key => $p)
+                    <div class="row g-2 mb-2 align-items-start">
+                        <div class="col-md-4 fw-semibold pt-md-4">{{ $p['label'] }}</div>
+                        <div class="col-6 col-md-4">
+                            <x-field :name="'plans[' . $key . '][price_myr]'" :id="'price_' . $key" :error-key="'plans.' . $key . '.price_myr'" label="Price (RM / month)" type="number" min="0" :value="old('plans.'.$key.'.price_myr', $p['price_myr'])" required />
                         </div>
-                    @endforeach
-                </div>
+                        <div class="col-6 col-md-4">
+                            <x-field :name="'plans[' . $key . '][max_courts]'" :id="'max_' . $key" :error-key="'plans.' . $key . '.max_courts'" label="Max courts (blank = unlimited)" type="number" min="1" :value="old('plans.'.$key.'.max_courts', $p['max_courts'])" />
+                        </div>
+                    </div>
+                @endforeach
             </div>
-            <x-primary-button>Save</x-primary-button>
-        </form>
-    </div>
+            <div class="card-footer"><button class="btn btn-primary btn-sm">Save</button></div>
+        </div>
+    </form>
 </x-app-layout>
