@@ -1,6 +1,10 @@
-<p>Hi {{ $booking->customer_name }},</p>
-<p>Your booking is confirmed:</p>
-<p><strong>{{ $booking->court->name }}</strong><br>
-{{ $booking->starts_at->format('l, j F Y') }}, {{ $booking->starts_at->format('g:i A') }} – {{ $booking->ends_at->format('g:i A') }}<br>
-@if ($booking->payment_status === 'paid')Paid: RM {{ number_format($booking->total_cents / 100, 2) }}@else Total: RM {{ number_format($booking->total_cents / 100, 2) }} (pay at the venue)@endif</p>
-<p>See you on court!</p>
+@extends('mail.layout')
+
+@section('label', 'Booking confirmed')
+@section('title', 'See you on court!')
+@section('preview', $booking->court->name . ', ' . $booking->starts_at->format('D j M, g:i A'))
+@section('intro')
+    Hi {{ $booking->customer_name }}, your court is booked. Here are the details.
+@endsection
+@section('button', 'Book another time')
+@section('url', route('public.venue', $booking->tenant->slug))

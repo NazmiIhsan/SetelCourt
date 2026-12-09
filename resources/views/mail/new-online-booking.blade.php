@@ -1,5 +1,9 @@
-<p>New online booking:</p>
-<p><strong>{{ $booking->court->name }}</strong><br>
-{{ $booking->starts_at->format('l, j F Y') }}, {{ $booking->starts_at->format('g:i A') }} – {{ $booking->ends_at->format('g:i A') }}<br>
-{{ $booking->customer_name }} · {{ $booking->customer_phone }}@if ($booking->customer_email) · {{ $booking->customer_email }}@endif<br>
-Total: RM {{ number_format($booking->total_cents / 100, 2) }} ({{ $booking->payment_status === 'paid' ? 'paid online' : 'pay at venue' }})</p>
+@extends('mail.layout', ['showCustomer' => true])
+
+@section('label', 'New online booking')
+@section('title', $booking->customer_name . ' booked ' . $booking->court->name)
+@section('preview', $booking->starts_at->format('D j M, g:i A') . ' · RM ' . number_format($booking->total_cents / 100, 2))
+@section('intro', 'A player just booked through your booking page.')
+@section('button', 'View bookings')
+@section('url', route('bookings.index'))
+@section('footer', 'You get this because you manage a venue on SetelCourt.')
