@@ -20,13 +20,13 @@
                 <div class="col-md-auto"><button class="btn btn-primary btn-sm">Filter</button></div>
             </form>
         </div>
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead><tr><th class="ps-3">When</th><th>Venue</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th>Source</th><th></th></tr></thead>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter table-hover">
+                <thead><tr><th>When</th><th>Venue</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th>Source</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($bookings as $b)
                     <tr class="{{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
-                        <td class="ps-3 text-nowrap">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
+                        <td class="text-nowrap">{{ $b->starts_at->format('D j M Y, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
                         <td>{{ $b->tenant->name }}</td>
                         <td>{{ $b->court->name }}</td>
                         <td>{{ $b->customer_name }}<div class="small text-secondary">{{ $b->customer_phone }}</div></td>
@@ -34,14 +34,14 @@
                         <td>{{ $b->status }}</td>
                         <td>{{ $b->payment_status }}</td>
                         <td>{{ $b->source }}</td>
-                        <td class="text-end pe-3">
+                        <td class="text-end">
                             @if ($b->status === 'confirmed')
                                 <form method="POST" action="{{ route('admin.bookings.cancel', $b->id) }}" onsubmit="return confirm('Cancel this booking?')">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Cancel</button></form>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="ps-3 text-secondary">No bookings match.</td></tr>
+                    <tr><td colspan="9" class="text-secondary">No bookings match.</td></tr>
                 @endforelse
                 </tbody>
             </table>

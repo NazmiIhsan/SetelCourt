@@ -2,7 +2,7 @@
 
 A multi-venue **badminton court booking platform** (SaaS). Many venues sign up, each manages its own courts and bookings, and players book online through a public page per venue. A platform admin oversees everything.
 
-Built with Laravel 12, Blade and SQLite by default. Logged-in pages use AdminLTE 4 (Bootstrap 5); public and login pages use Tailwind (Breeze).
+Built with Laravel 12, Blade and SQLite by default. Logged-in pages use Tabler (Bootstrap 5); public and login pages use Tailwind (Breeze).
 
 > **Status:** working foundation. Online payment is a **fake (dummy) checkout** for testing. Real payments, real subscription billing and deployment are not done yet. See [What's not done](#whats-not-done).
 

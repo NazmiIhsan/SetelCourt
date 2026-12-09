@@ -8,18 +8,18 @@
     </div>
 
     <div class="card">
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead><tr><th class="ps-3">Venue</th><th>Plan</th><th>Status</th><th>Courts</th><th>Bookings</th><th></th></tr></thead>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter table-hover">
+                <thead><tr><th>Venue</th><th>Plan</th><th>Status</th><th>Courts</th><th>Bookings</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($tenants as $t)
                     <tr>
-                        <td class="ps-3"><a href="{{ route('admin.venues.show', $t) }}">{{ $t->name }}</a><div class="small text-secondary">{{ $t->slug }}</div></td>
+                        <td><a href="{{ route('admin.venues.show', $t) }}">{{ $t->name }}</a><div class="small text-secondary">{{ $t->slug }}</div></td>
                         <td>{{ ucfirst($t->plan) }}</td>
                         <td>{{ ucfirst($t->subscription_status) }}@if ($t->subscription_status === 'trialing' && $t->trial_ends_at)<div class="small text-secondary">ends {{ $t->trial_ends_at->toFormattedDateString() }}</div>@endif</td>
                         <td>{{ $t->courts_count }}</td>
                         <td>{{ $t->bookings_count }}</td>
-                        <td class="pe-3">
+                        <td>
                             <form method="POST" action="{{ route('admin.venues.update', $t) }}" class="d-flex justify-content-end gap-1">
                                 @csrf @method('PATCH')
                                 <button name="action" value="extend_trial" class="btn btn-outline-primary btn-sm text-nowrap">Extend trial</button>

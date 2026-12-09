@@ -1,4 +1,4 @@
-<div class="card card-danger card-outline">
+<div class="card">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span>Deleting your account permanently removes it and its data.</span>
         <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#confirm-user-deletion">Delete account</button>

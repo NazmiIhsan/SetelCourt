@@ -12,7 +12,7 @@
         @endif
 
         @if ($courts->isEmpty())
-            <div class="card card-primary card-outline">
+            <div class="card">
                 <div class="card-header"><h3 class="card-title">Get started</h3></div>
                 <div class="card-body">
                     <ol class="mb-0">
@@ -42,20 +42,20 @@
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title">Today · {{ today()->format('l, j F') }}</h3>
-                        <div class="card-tools"><a href="{{ route('bookings.index') }}">Manage bookings</a></div>
+                        <div class="card-actions"><a href="{{ route('bookings.index') }}">Manage bookings</a></div>
                     </div>
-                    <div class="card-body p-0 table-responsive">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead><tr><th class="ps-3">Time</th><th>Court</th><th class="pe-3">Customer</th></tr></thead>
+                    <div class="table-responsive">
+                        <table class="table card-table table-vcenter table-hover">
+                            <thead><tr><th>Time</th><th>Court</th><th>Customer</th></tr></thead>
                             <tbody>
                             @forelse ($todays as $b)
                                 <tr>
-                                    <td class="ps-3 text-nowrap">{{ $b->starts_at->format('g:i A') }}–{{ $b->ends_at->format('g:i A') }}</td>
+                                    <td class="text-nowrap">{{ $b->starts_at->format('g:i A') }}–{{ $b->ends_at->format('g:i A') }}</td>
                                     <td>{{ $b->court->name }}</td>
-                                    <td class="pe-3">{{ $b->customer_name }} @if ($b->source === 'online')<span class="badge text-bg-primary">online</span>@endif</td>
+                                    <td>{{ $b->customer_name }} @if ($b->source === 'online')<span class="badge bg-primary-lt">online</span>@endif</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="ps-3 text-secondary">No bookings today.</td></tr>
+                                <tr><td colspan="3" class="text-secondary">No bookings today.</td></tr>
                             @endforelse
                             </tbody>
                         </table>

@@ -40,15 +40,15 @@
 
     <div class="card">
         <div class="card-header"><h3 class="card-title">Users</h3></div>
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-sm table-hover mb-0">
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter table-hover">
                 <tbody>
                 @foreach ($users as $u)
                     <tr>
-                        <td class="ps-3">{{ $u->name }}@if ($u->disabled_at) <span class="badge text-bg-danger">disabled</span>@endif</td>
+                        <td>{{ $u->name }}@if ($u->disabled_at) <span class="badge bg-danger-lt">disabled</span>@endif</td>
                         <td>{{ $u->email }}</td>
                         <td class="text-secondary">{{ $u->roles->pluck('name')->join(', ') }}</td>
-                        <td class="text-end pe-3"><form method="POST" action="{{ route('admin.users.impersonate', $u) }}">@csrf<button class="btn btn-outline-primary btn-sm">Login as</button></form></td>
+                        <td class="text-end"><form method="POST" action="{{ route('admin.users.impersonate', $u) }}">@csrf<button class="btn btn-outline-primary btn-sm">Login as</button></form></td>
                     </tr>
                 @endforeach
                 </tbody>

@@ -17,20 +17,20 @@
     </div>
 
     <div class="card">
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead><tr><th class="ps-3">Court</th><th>Rate per hour</th><th></th></tr></thead>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter table-hover">
+                <thead><tr><th>Court</th><th>Rate per hour</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($courts as $court)
                     <tr>
-                        <td class="ps-3">{{ $court->name }}</td>
+                        <td>{{ $court->name }}</td>
                         <td>RM {{ number_format($court->hourly_rate_cents / 100, 2) }}</td>
-                        <td class="text-end pe-3">
+                        <td class="text-end">
                             <form method="POST" action="{{ route('courts.destroy', $court) }}">@csrf @method('DELETE')<button class="btn btn-outline-danger btn-sm">Remove</button></form>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="3" class="ps-3 text-secondary">No courts yet. Add your first court above.</td></tr>
+                    <tr><td colspan="3" class="text-secondary">No courts yet. Add your first court above.</td></tr>
                 @endforelse
                 </tbody>
             </table>

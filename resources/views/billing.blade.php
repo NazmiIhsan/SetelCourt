@@ -9,7 +9,7 @@
         <div class="row g-2">
             @foreach ($plans as $key => $plan)
                 <div class="col-md">
-                    <form method="POST" action="{{ route('billing.activate') }}" class="card h-100 text-center {{ $tenant->plan === $key ? 'card-primary card-outline' : '' }}">
+                    <form method="POST" action="{{ route('billing.activate') }}" class="card h-100 text-center {{ $tenant->plan === $key ? 'border-primary border-2' : '' }}">
                         @csrf <input type="hidden" name="plan" value="{{ $key }}">
                         <div class="card-body">
                             <h3 class="h5">{{ $plan['label'] }}</h3>

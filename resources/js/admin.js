@@ -1,5 +1,4 @@
-import { Modal } from 'bootstrap';
-import 'admin-lte';
+import { Modal } from '@tabler/core';
 
 // Reopen a modal that came back with validation errors.
 document.querySelectorAll('.modal[data-show]').forEach((el) => new Modal(el).show());

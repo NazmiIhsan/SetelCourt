@@ -22,23 +22,23 @@
     </div>
 
     <div class="card">
-        <div class="card-body p-0 table-responsive">
-            <table class="table table-sm table-hover mb-0">
-                <thead><tr><th class="ps-3">When</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+        <div class="table-responsive">
+            <table class="table card-table table-vcenter table-hover">
+                <thead><tr><th>When</th><th>Court</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($bookings as $b)
                     <tr class="{{ $b->status === 'cancelled' ? 'opacity-50' : '' }}">
-                        <td class="ps-3 text-nowrap">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
+                        <td class="text-nowrap">{{ $b->starts_at->format('D j M, H:i') }}–{{ $b->ends_at->format('H:i') }}</td>
                         <td>{{ $b->court->name }}</td>
                         <td>{{ $b->customer_name }}</td>
                         <td class="text-nowrap">RM {{ number_format($b->total_cents / 100, 2) }}</td>
-                        <td><span class="badge text-bg-{{ ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'secondary'][$b->status] ?? 'secondary' }}">{{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}</span></td>
+                        <td><span class="badge bg-{{ ['confirmed' => 'success', 'pending' => 'warning', 'cancelled' => 'secondary'][$b->status] ?? 'secondary' }}-lt">{{ $b->status === 'pending' ? 'awaiting payment' : $b->status }}</span></td>
                         <td>
                             @if ($b->status === 'confirmed' || $b->payment_status === 'refunded')
                                 <span class="{{ $b->payment_status === 'paid' ? 'text-success' : 'text-warning-emphasis' }}">{{ $b->payment_status === 'unpaid' ? 'not paid yet' : $b->payment_status }}</span>
                             @endif
                         </td>
-                        <td class="pe-3">
+                        <td>
                             @if ($b->status === 'confirmed')
                                 <div class="d-flex justify-content-end gap-1">
                                     @if ($b->payment_status === 'unpaid')
@@ -50,7 +50,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="ps-3 text-secondary">No bookings yet.</td></tr>
+                    <tr><td colspan="7" class="text-secondary">No bookings yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>
