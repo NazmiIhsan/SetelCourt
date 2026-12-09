@@ -18,7 +18,7 @@ Built with Laravel 12, Blade and SQLite by default. Logged-in pages use Tabler (
 
 ## Quick start (local)
 
-Requirements: PHP 8.2+, Composer, Node.js.
+Requirements: PHP 8.4+, Composer, Node.js.
 
 ```bash
 composer install
