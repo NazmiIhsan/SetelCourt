@@ -4,7 +4,7 @@
     <div class="card">
         <div class="card-header"><h3 class="card-title">New booking</h3></div>
         <div class="card-body">
-            <form method="POST" action="{{ route('bookings.store') }}" class="row g-2 align-items-start">
+            <form method="POST" action="{{ route('bookings.store') }}" class="row g-2 align-items-start" onsubmit="this.querySelector('button').disabled = true">
                 @csrf
                 <div class="col-sm-6 col-lg">
                     <label for="court_id" class="form-label mb-1">Court</label>

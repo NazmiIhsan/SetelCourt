@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\SlotTakenException;
 use App\Models\Booking;
 use App\Models\Court;
 use App\Models\Tenant;
@@ -38,6 +39,9 @@ class PublicBookingController extends Controller
             'tenant' => $tenant,
             'courts' => $courts,
             'court' => $court,
+            'freeSlots' => $tenant->isActive()
+                ? $courts->mapWithKeys(fn ($c) => [$c->id => collect($this->slotsFor($tenant, $c, $date))->where('free', true)->count()])
+                : collect(),
             'date' => $date,
             'open' => $tenant->isActive(),
             'slots' => $court && $tenant->isActive() ? $this->slotsFor($tenant, $court, $date) : [],
@@ -74,43 +78,36 @@ class PublicBookingController extends Controller
 
         $gateway = Payments::gateway();
 
-        $booking = DB::transaction(function () use ($tenant, $data, $start, $end, $gateway) {
-            // Lock the court row so two players can't grab the same slot at once.
-            $court = Court::withoutGlobalScopes()
-                ->where('tenant_id', $tenant->id)->where('is_active', true)
-                ->whereKey($data['court_id'])->lockForUpdate()->first();
+        $court = Court::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)->where('is_active', true)
+            ->find($data['court_id']);
 
-            if (! $court) {
-                throw ValidationException::withMessages(['court_id' => 'Court not found.']);
-            }
-            if (Booking::slotTaken($court->id, $start, $end)) {
-                throw ValidationException::withMessages(['hour' => 'Sorry, that time was just taken. Pick another.']);
-            }
+        if (! $court) {
+            throw ValidationException::withMessages(['court_id' => 'Court not found.']);
+        }
 
-            $booking = new Booking([
-                'court_id' => $court->id,
-                'customer_name' => $data['customer_name'],
-                'customer_phone' => $data['customer_phone'],
-                'customer_email' => $data['customer_email'] ?? null,
-                'starts_at' => $start,
-                'ends_at' => $end,
-                'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
-                'source' => 'online',
-            ]);
-            // With online payment on, hold the slot as 'pending' until the player pays. Free courts skip checkout.
-            if ($gateway && $booking->total_cents > 0) {
-                $booking->fill([
-                    'status' => 'pending',
-                    'payment_status' => 'pending',
-                    'payment_ref' => Str::random(40),
-                    'hold_expires_at' => now()->addMinutes(config('payments.hold_minutes')),
-                ]);
-            }
-            $booking->tenant_id = $tenant->id;
-            $booking->save();
+        $attributes = [
+            'customer_name' => $data['customer_name'],
+            'customer_phone' => $data['customer_phone'],
+            'customer_email' => $data['customer_email'] ?? null,
+            'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
+            'source' => 'online',
+        ];
+        // With online payment on, hold the slot as 'pending' until the player pays. Free courts skip checkout.
+        if ($gateway && $attributes['total_cents'] > 0) {
+            $attributes += [
+                'status' => 'pending',
+                'payment_status' => 'pending',
+                'payment_ref' => Str::random(40),
+                'hold_expires_at' => now()->addMinutes(config('payments.hold_minutes')),
+            ];
+        }
 
-            return $booking;
-        });
+        try {
+            $booking = Booking::reserve($court, $start, $end, $attributes);
+        } catch (SlotTakenException) {
+            throw ValidationException::withMessages(['hour' => 'Sorry, that time was just taken. Pick another.']);
+        }
 
         if ($booking->status === 'pending') {
             return redirect()->away($gateway->checkoutUrl($booking));

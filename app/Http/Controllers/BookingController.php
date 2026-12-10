@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\SlotTakenException;
 use App\Models\Booking;
 use App\Models\Court;
 use Illuminate\Http\RedirectResponse;
@@ -36,18 +37,15 @@ class BookingController extends Controller
         $start = Carbon::parse($data['starts_at']);
         $end = $start->copy()->addHours((int) $data['hours']);
 
-        if (Booking::slotTaken($court->id, $start, $end)) {
+        try {
+            Booking::reserve($court, $start, $end, [
+                'user_id' => $request->user()->id,
+                'customer_name' => $data['customer_name'],
+                'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
+            ]);
+        } catch (SlotTakenException) {
             return back()->withInput()->withErrors(['starts_at' => 'That court is already booked for this time.']);
         }
-
-        Booking::create([
-            'court_id' => $court->id,
-            'user_id' => $request->user()->id,
-            'customer_name' => $data['customer_name'],
-            'starts_at' => $start,
-            'ends_at' => $end,
-            'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
-        ]);
 
         return back()->with('status', 'Booking confirmed.');
     }
