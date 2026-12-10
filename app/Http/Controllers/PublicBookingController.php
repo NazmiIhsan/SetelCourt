@@ -29,7 +29,7 @@ class PublicBookingController extends Controller
     public function show(Request $request, string $slug): View
     {
         $tenant = $this->venue($slug);
-        $courts = Court::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
+        $courts = Court::withoutGlobalScopes()->with('rates')->where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('name')->get();
 
         $date = $this->parseDate($request->query('date')) ?? today();
         $courtId = (int) $request->query('court', $courts->first()?->id);
@@ -79,7 +79,7 @@ class PublicBookingController extends Controller
         $gateway = Payments::gateway();
 
         $court = Court::withoutGlobalScopes()
-            ->where('tenant_id', $tenant->id)->where('is_active', true)
+            ->with('rates')->where('tenant_id', $tenant->id)->where('is_active', true)
             ->find($data['court_id']);
 
         if (! $court) {
@@ -90,7 +90,7 @@ class PublicBookingController extends Controller
             'customer_name' => $data['customer_name'],
             'customer_phone' => $data['customer_phone'],
             'customer_email' => $data['customer_email'] ?? null,
-            'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
+            'total_cents' => $court->priceFor($start, $end),
             'source' => 'online',
         ];
         // With online payment on, hold the slot as 'pending' until the player pays. Free courts skip checkout.
@@ -144,7 +144,7 @@ class PublicBookingController extends Controller
             $start = $date->copy()->setTime($h, 0);
             $end = $start->copy()->addHour();
             $busy = $taken->contains(fn ($b) => $b->starts_at < $end && $b->ends_at > $start);
-            $slots[] = ['hour' => $h, 'label' => $start->format('g:i A'), 'free' => ! $busy && $start->isFuture()];
+            $slots[] = ['hour' => $h, 'label' => $start->format('g:i A'), 'price' => $court->rateForHour($start), 'free' => ! $busy && $start->isFuture()];
         }
 
         return $slots;

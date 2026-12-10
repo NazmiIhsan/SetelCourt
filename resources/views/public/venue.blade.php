@@ -18,7 +18,8 @@
                                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-7.5 7.5a1 1 0 01-1.4 0L3.3 9.7a1 1 0 111.4-1.4l3.8 3.8 6.8-6.8a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
                             </span>
                             <span class="mt-2 block text-sm font-semibold">{{ $c->name }}</span>
-                            <span class="block text-xs text-gray-600">RM {{ number_format($c->hourly_rate_cents / 100, 2) }}/hr</span>
+                            @php($prices = $c->rates->pluck('rate_cents')->push($c->hourly_rate_cents))
+                            <span class="block text-xs text-gray-600">@if ($prices->min() === $prices->max())RM {{ number_format($c->hourly_rate_cents / 100, 2) }}/hr @else RM {{ number_format($prices->min() / 100, 2) }} - {{ number_format($prices->max() / 100, 2) }}/hr @endif</span>
                             @php($free = $freeSlots[$c->id] ?? 0)
                             <span class="block text-xs {{ $free ? 'text-green-700' : 'text-red-600' }}">{{ $free ? $free . ' ' . Str::plural('hour', $free) . ' free' : 'Fully booked' }}</span>
                         </label>
@@ -31,7 +32,7 @@
             </div>
         </form>
 
-        <form method="POST" action="{{ route('public.book', $tenant->slug) }}" @submit="busy = true" @pageshow.window="busy = false" class="bg-white p-6 rounded-lg shadow-sm space-y-4" x-data="{ busy: false, hours: {{ (int) old('hours', 1) }}, rate: {{ $court->hourly_rate_cents }} }">
+        <form method="POST" action="{{ route('public.book', $tenant->slug) }}" @submit="busy = true" @pageshow.window="busy = false" class="bg-white p-6 rounded-lg shadow-sm space-y-4" x-data="{ busy: false, hours: {{ (int) old('hours', 1) }}, hour: {{ (int) old('hour', 0) }}, prices: @js(collect($slots)->pluck('price', 'hour')), total() { let t = 0; for (let i = 0; i < this.hours; i++) { t += this.prices[this.hour + i] ?? 0 } return t } }">
             @csrf
             <input type="hidden" name="court_id" value="{{ $court->id }}">
             <input type="hidden" name="date" value="{{ $date->toDateString() }}">
@@ -40,8 +41,9 @@
             <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 @foreach ($slots as $slot)
                     <label class="text-center text-sm border rounded-md py-2 {{ $slot['free'] ? 'cursor-pointer hover:bg-indigo-50 has-[:checked]:bg-indigo-600 has-[:checked]:text-white' : 'bg-gray-100 text-gray-400 line-through' }}">
-                        <input type="radio" name="hour" value="{{ $slot['hour'] }}" class="sr-only" @disabled(! $slot['free']) @checked((int) old('hour') === $slot['hour']) required>
+                        <input type="radio" name="hour" value="{{ $slot['hour'] }}" class="sr-only" x-model.number="hour" @disabled(! $slot['free']) @checked((int) old('hour') === $slot['hour']) required>
                         {{ $slot['label'] }}
+                        <span class="block text-xs opacity-70">RM {{ rtrim(rtrim(number_format($slot['price'] / 100, 2), '0'), '.') }}</span>
                     </label>
                 @endforeach
             </div>
@@ -80,7 +82,7 @@
             <x-input-error :messages="$errors->get('court_id')" />
             <div class="flex items-center justify-between gap-4">
                 <x-primary-button x-bind:disabled="busy" class="disabled:opacity-50">Book now</x-primary-button>
-                <div class="text-right"><div class="text-xs text-gray-500">Total</div><div class="text-lg font-semibold">RM <span x-text="(rate * hours / 100).toFixed(2)">{{ number_format($court->hourly_rate_cents / 100, 2) }}</span></div></div>
+                <div class="text-right"><div class="text-xs text-gray-500">Total</div><div class="text-lg font-semibold">RM <span x-text="hour ? (total() / 100).toFixed(2) : '--'">{{ number_format($court->hourly_rate_cents / 100, 2) }}</span></div></div>
             </div>
             @if ($online)
                 <p class="text-xs text-gray-500">You'll pay securely on the next step. Your slot is held for {{ config('payments.hold_minutes') }} minutes.@if ($testMode) <strong>Test mode: no real money.</strong>@endif</p>
