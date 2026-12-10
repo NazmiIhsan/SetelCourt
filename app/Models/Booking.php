@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\SlotTakenException;
 use App\Mail\BookingCancelled;
 use App\Mail\BookingConfirmed;
 use App\Mail\NewOnlineBooking;
@@ -10,6 +11,7 @@ use App\Payments\Payments;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -137,12 +139,36 @@ class Booking extends Model
     }
 
     /** Does a booking (or a live checkout hold) already overlap this slot on this court? */
-    public static function slotTaken(int $courtId, $start, $end): bool
+    public static function slotTaken(int $courtId, $start, $end, bool $lock = false): bool
     {
         return static::withoutGlobalScopes()->where('court_id', $courtId)
             ->holdsSlot()
             ->where('starts_at', '<', $end)
             ->where('ends_at', '>', $start)
+            ->when($lock, fn ($q) => $q->lockForUpdate())
             ->exists();
+    }
+
+    /**
+     * The only safe way to create a booking. Everyone booking this court queues on its row lock,
+     * so when two people ask for the same hour at the same moment, the second finds it taken.
+     *
+     * @throws SlotTakenException
+     */
+    public static function reserve(Court $court, $start, $end, array $attributes): self
+    {
+        return DB::transaction(function () use ($court, $start, $end, $attributes) {
+            Court::withoutGlobalScopes()->whereKey($court->id)->lockForUpdate()->first();
+
+            if (static::slotTaken($court->id, $start, $end, lock: true)) {
+                throw new SlotTakenException;
+            }
+
+            $booking = new static($attributes + ['court_id' => $court->id, 'starts_at' => $start, 'ends_at' => $end]);
+            $booking->tenant_id = $court->tenant_id;
+            $booking->save();
+
+            return $booking;
+        });
     }
 }
