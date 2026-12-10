@@ -9,6 +9,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\CourtController;
+use App\Http\Controllers\CourtRateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DummyPaymentController;
 use App\Http\Controllers\ProfileController;
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'verified', 'tenant.active'])->group(function () {
     Route::patch('/settings', [VenueSettingsController::class, 'update'])->name('settings.update');
 
     Route::delete('/courts/{court}', [CourtController::class, 'destroy'])->name('courts.destroy');
+    Route::patch('/courts/{court}', [CourtController::class, 'update'])->name('courts.update');
+    Route::post('/court-rates', [CourtRateController::class, 'store'])->name('court-rates.store');
+    Route::delete('/court-rates/{rate}', [CourtRateController::class, 'destroy'])->name('court-rates.destroy');
 
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');

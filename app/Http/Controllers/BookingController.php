@@ -41,7 +41,7 @@ class BookingController extends Controller
             Booking::reserve($court, $start, $end, [
                 'user_id' => $request->user()->id,
                 'customer_name' => $data['customer_name'],
-                'total_cents' => $court->hourly_rate_cents * (int) $data['hours'],
+                'total_cents' => $court->priceFor($start, $end),
             ]);
         } catch (SlotTakenException) {
             return back()->withInput()->withErrors(['starts_at' => 'That court is already booked for this time.']);
