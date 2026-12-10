@@ -83,6 +83,7 @@ Route::post('/impersonate/stop', [ImpersonationController::class, 'stop'])->midd
 
 Route::middleware(['auth', 'verified', 'role:super_admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/venues', [AdminVenueController::class, 'index'])->name('venues');
+    Route::post('/venues', [AdminVenueController::class, 'store'])->name('venues.store');
     Route::get('/venues/{tenant}', [AdminVenueController::class, 'show'])->name('venues.show');
     Route::patch('/venues/{tenant}', [AdminVenueController::class, 'update'])->name('venues.update');
     Route::patch('/venues/{tenant}/plan', [AdminVenueController::class, 'changePlan'])->name('venues.plan');
