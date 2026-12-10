@@ -3,10 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Booking;
+use App\Mail\VenueWelcome;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -16,6 +24,7 @@ class AdminVenueController extends Controller
     public function index(): View
     {
         return view('admin.venues', [
+            'plans' => PlatformSettings::plans(),
             'tenants' => Tenant::withCount(['courts', 'bookings'])->latest()->get(),
             'stats' => [
                 'venues' => Tenant::count(),
@@ -23,6 +32,44 @@ class AdminVenueController extends Controller
                 'trialing' => Tenant::where('subscription_status', 'trialing')->where('trial_ends_at', '>', now())->count(),
             ],
         ]);
+    }
+
+    /** Set up a company for them: venue + owner account, and an email to choose a password. */
+    public function store(Request $request): RedirectResponse
+    {
+        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+
+        $data = $request->validate([
+            'venue_name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'plan' => ['required', Rule::in(array_keys(PlatformSettings::plans()))],
+        ]);
+
+        [$tenant, $owner] = DB::transaction(function () use ($data) {
+            $tenant = Tenant::createForVenue($data['venue_name']);
+            $tenant->update(['plan' => $data['plan']]);
+
+            $owner = User::create([
+                'tenant_id' => $tenant->id,
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make(Str::random(40)), // never shown; the owner picks their own
+            ]);
+            $owner->assignRole(Role::findOrCreate('tenant_owner'));
+
+            return [$tenant, $owner];
+        });
+
+        try {
+            Mail::to($owner->email)->queue(new VenueWelcome($owner, $tenant, Password::createToken($owner)));
+            $note = "Welcome email sent to {$owner->email}.";
+        } catch (\Throwable $e) {
+            report($e);
+            $note = 'The welcome email could not be sent. Use "Send reset link" on the Users page.';
+        }
+
+        return redirect()->route('admin.venues.show', $tenant)->with('status', "{$tenant->name} created. {$note}");
     }
 
     public function show(Tenant $tenant): View

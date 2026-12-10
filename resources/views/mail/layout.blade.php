@@ -26,9 +26,11 @@
                             <h1 style="margin:6px 0 10px; font-size:22px; line-height:1.3; color:#0b1f3a;">@yield('title')</h1>
                             <p style="margin:0; font-size:15px; line-height:1.6; color:#475569;">@yield('intro')</p>
 
-                            @include('mail.partials.booking-details')
+                            @isset($booking)
+                                @include('mail.partials.booking-details')
+                            @endisset
 
-                            @if ($showQr ?? false)
+                            @if (isset($booking) && ($showQr ?? false))
                                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;">
                                     <tr>
                                         <td align="center">
@@ -53,7 +55,7 @@
                     </tr>
                     <tr>
                         <td align="center" style="padding:16px 8px 0; font-size:12px; line-height:1.6; color:#94a3b8;">
-                            @yield('footer', 'Sent by SetelCourt for ' . $booking->tenant->name . '.')
+                            @yield('footer', isset($booking) ? 'Sent by SetelCourt for ' . $booking->tenant->name . '.' : 'Sent by SetelCourt.')
                         </td>
                     </tr>
                 </table>
