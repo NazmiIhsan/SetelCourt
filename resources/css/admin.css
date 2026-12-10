@@ -1,6 +1,8 @@
 /* Logged-in app only. Tabler's stylesheet already contains Bootstrap 5. */
 @import '@tabler/core/dist/css/tabler.min.css';
 @import 'bootstrap-icons/font/bootstrap-icons.css';
+@import 'select2/dist/css/select2.min.css';
+@import 'select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css';
 
 /* Compact density on top of Tabler's defaults. */
 :root { font-size: 15px; }
@@ -10,3 +12,7 @@
 .card.h-100 { height: calc(100% - .75rem) !important; }
 @media (min-width: 992px) { .navbar-vertical.navbar-expand-lg { width: 13rem; }
     .navbar-vertical.navbar-expand-lg ~ .page-wrapper { margin-left: 13rem; } }
+
+/* Select2 sized like Tabler's small form controls. */
+.select2-container--bootstrap-5 .select2-selection { min-height: calc(1.5em + .5rem + 2px); padding-top: .25rem; padding-bottom: .25rem; font-size: .875rem; }
+.select2-container--bootstrap-5 .select2-dropdown { z-index: 1090; font-size: .875rem; }
