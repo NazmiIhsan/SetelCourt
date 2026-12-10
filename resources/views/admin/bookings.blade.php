@@ -3,7 +3,7 @@
 
     <div class="card">
         <div class="card-header">
-            <form method="GET" class="row g-2">
+            <form method="GET" class="row g-2 w-100">
                 <div class="col-md"><input name="q" value="{{ $q }}" placeholder="Customer name or phone" aria-label="Customer name or phone" class="form-control form-control-sm"></div>
                 <div class="col-md-3">
                     <select name="venue" class="form-select form-select-sm" aria-label="Venue">
@@ -11,7 +11,7 @@
                         @foreach ($venues as $v)<option value="{{ $v->id }}" @selected((string) request('venue') === (string) $v->id)>{{ $v->name }}</option>@endforeach
                     </select>
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
                     <select name="status" class="form-select form-select-sm" aria-label="Status">
                         <option value="">Any status</option>
                         @foreach (['confirmed', 'cancelled'] as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ ucfirst($st) }}</option>@endforeach
