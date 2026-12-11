@@ -1,0 +1,70 @@
+# Runs SetelCourt on a server (staging or production).
+# Same file everywhere; only deploy/.env differs between environments.
+name: ${COMPOSE_PROJECT_NAME:-setelcourt}
+
+x-app: &app
+  image: ${APP_IMAGE:-setelcourt}:${IMAGE_TAG:-local}
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  app:                     # the website (php-fpm). nginx finds it as "app:9000"
+    <<: *app
+    mem_limit: 384m
+
+  queue:                   # sends emails in the background
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    mem_limit: 192m
+
+  scheduler:               # runs bookings:expire-pending every minute
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    mem_limit: 128m
+
+  web:                     # nginx: front door
+    image: ${APP_IMAGE:-setelcourt}:${IMAGE_TAG:-local}-web
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8081}:80"   # only reachable from this machine
+    mem_limit: 64m
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=256M"]
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db:/var/lib/mysql                   # data survives restarts
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 30
+    mem_limit: 512m
+
+  redis:                   # cache, sessions, queue
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 64m
+
+  cloudflared:             # the Tunnel; only starts on the server (profile "tunnel")
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    restart: unless-stopped
+    depends_on: [web]
+    profiles: ["tunnel"]
+
+volumes:
+  db:
