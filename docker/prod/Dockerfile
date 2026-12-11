@@ -43,6 +43,6 @@ CMD ["php-fpm"]
 
 # ---------- 5. web: nginx serves files and passes PHP to the app ----------
 FROM nginx:1.27-alpine AS web
-COPY docker/prod/nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/prod/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY public /var/www/html/public
 COPY --from=assets /app/public/build /var/www/html/public/build
