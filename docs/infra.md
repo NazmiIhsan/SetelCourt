@@ -41,7 +41,7 @@ How staging is built and run, step by step, so anyone on the team can understand
 |---|---|---|---|---|
 | Where | Your Mac | Your Mac (`deploy/`) | AWS EC2, Sydney | not built yet |
 | Code | Mounted folder | Image `setelcourt:local` | Image from ECR `:<sha>` | same image as staging |
-| Database | see `compose.yaml` / `.env` | MySQL 8.4 container | MySQL 8.4 container | TBD |
+| Database | MySQL 8.4 container (root `compose.yaml`, `127.0.0.1:3307`) | MySQL 8.4 container | MySQL 8.4 container | TBD |
 | URL | `localhost` | `http://localhost:8081` | `https://<DIST>.cloudfront.net` | needs a domain |
 | Branch | feature branches | any | `staging` | `main` |
 
@@ -434,6 +434,7 @@ None of these are ever committed. Each lives in the password manager, plus the p
 - [ ] SES: verify the sender email, switch `MAIL_MAILER=ses`
 - [x] `deploy/.env.example`: change `AWS_DEFAULT_REGION` to `ap-southeast-2`
 - [ ] CloudWatch alarm (status check → recover) + SNS email
+- [ ] TablePlus on the staging DB through an SSM port-forwarding tunnel. Use **local port 3308**, because 3307 is the local dev MySQL.
 - [ ] **Before any real data:** backups (Data Lifecycle Manager daily EBS snapshots, and/or nightly `mysqldump` to S3), and turn off *DeleteOnTermination* on the root volume. Today MySQL lives only on the instance's EBS disk, and terminating the instance deletes it.
 - [x] **CD:** `deploy-staging.yml` (GitHub OIDC → build → ECR → SSM runs `deploy.sh`), `deploy/deploy.sh` with health check and rollback
 - [ ] **CI:** `ci.yml` (Pint, PHPUnit, Vite build) on pull requests, CODEOWNERS

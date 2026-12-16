@@ -51,7 +51,7 @@ Scheduler (every minute) ──▶ bookings:expire-pending   frees unpaid checko
 | `docker/` | `docker/Dockerfile`: local dev image (Apache). `docker/prod/`: production images (php-fpm + nginx). |
 | `deploy/` | What runs on a server: `compose.yaml`, `.env.example`, `deploy.sh`. See [infra.md](infra.md). |
 | `.github/workflows/` | CI/CD. `deploy-staging.yml` builds and deploys on every push to `staging`. |
-| `compose.yaml` (root) | Local Docker dev stack: app, queue, scheduler, MariaDB. Not used on servers. |
+| `compose.yaml` (root) | Local Docker dev stack: app, queue, scheduler, MySQL 8.4 (published on `127.0.0.1:3307`). Not used on servers. |
 | `docs/` | This file and the infrastructure runbook. |
 
 ### `app/`
@@ -236,11 +236,14 @@ If no worker runs, emails sit in the queue. If no scheduler runs, unpaid holds s
 
 | | Run with | Database | Mail |
 |---|---|---|---|
-| Plain local | `composer dev` | SQLite (`database/database.sqlite`) | log |
-| Local Docker | `docker compose up` (root `compose.yaml`) | MariaDB | Mailpit |
+| **Local (recommended)** | `docker compose up -d db`, then `composer dev` | MySQL 8.4 in Docker (`127.0.0.1:3307`) | log |
+| Quick start | `composer dev` with the default `.env` | SQLite (`database/database.sqlite`) | log |
+| Local Docker | `docker compose up` (root `compose.yaml`) | MySQL 8.4 | Mailpit |
 | Production-like local | `deploy/compose.yaml` | MySQL 8.4 | log |
 | Staging | push to `staging` → GitHub Actions | MySQL 8.4 on EC2 | log (SES later) |
 | Tests | `php artisan test` | SQLite in memory | array (captured) |
+
+Everything except the quick start and tests runs **MySQL 8.4**, the same engine as staging, so a migration or query that works locally also works on the server. Tests stay on in-memory SQLite for speed.
 
 Tests force `PAYMENT_DRIVER=none` and a sync queue in `phpunit.xml`. Payment tests switch the driver on themselves.
 
