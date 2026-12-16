@@ -139,7 +139,7 @@ free -h
 | Setting | Value |
 |---|---|
 | Origin type | Other |
-| Origin domain | The EC2 **Public IPv4 DNS** (`ec2-…ap-southeast-2.compute.amazonaws.com`). CloudFront doesn't accept a bare IP. |
+| Origin domain | The EC2 **Public IPv4 DNS** (`ec2-…ap-southeast-2.compute.amazonaws.com`). CloudFront doesn't accept a bare IP. The instance has an **Elastic IP** (EC2 → Elastic IPs → Allocate → Associate), so this name survives stop/start. Without one, update the origin after every start. |
 | Origin protocol | HTTP only, port 80 |
 | **Origin custom header** | `X-Origin-Verify` = `<ORIGIN_VERIFY_SECRET>` (Origins tab → Edit → Add header) |
 | Default behaviour `*` | Redirect HTTP→HTTPS; methods GET/HEAD/OPTIONS/PUT/POST/PATCH/DELETE; cache policy **CachingDisabled**; origin request policy **AllViewer** |
@@ -199,11 +199,11 @@ Lets `.github/workflows/deploy-staging.yml` push to ECR and run `deploy.sh` on t
      "Action":"sts:AssumeRoleWithWebIdentity",
      "Condition":{"StringEquals":{
        "token.actions.githubusercontent.com:aud":"sts.amazonaws.com",
-       "token.actions.githubusercontent.com:sub":"repo:NazmiIhsan/SetelCourt:ref:refs/heads/staging"}}
+       "token.actions.githubusercontent.com:sub":"repo:NazmiIhsan@127829810/SetelCourt@1302587973:ref:refs/heads/staging"}}
    }]}
    ```
    Skip the permissions page. Name it `setelcourt-github-deploy`.
-3. Check the *Trust relationships* tab. The `sub` condition must be exactly `repo:NazmiIhsan/SetelCourt:ref:refs/heads/staging` (only pushes to `staging` can deploy).
+3. Check the *Trust relationships* tab. The `sub` condition must be exactly `repo:NazmiIhsan@127829810/SetelCourt@1302587973:ref:refs/heads/staging`, so only pushes to `staging` can deploy. GitHub puts the owner's and repo's permanent numeric IDs in `sub`, so a deleted-and-recreated repo with the same name can't use the role. The older format without `@<id>` is rejected. To see exactly what GitHub sends, look up a failed `AssumeRoleWithWebIdentity` event in CloudTrail (*userName* field).
 4. Add inline policy `deploy-staging`:
    ```json
    {"Version":"2012-10-17","Statement":[
@@ -229,7 +229,15 @@ Push or merge to `staging`. The **Deploy staging** workflow then:
 2. Finds the running instance named `setelcourt-staging` and, through SSM, downloads `deploy/compose.yaml` and `deploy/deploy.sh` **from the same commit**, then runs `bash deploy.sh <sha7>`.
 3. `deploy.sh`: ECR login → pull → `migrate --force` → `up -d` → checks `/up` for 60s → `queue:restart`. If migrations fail, the old version keeps running. If `/up` fails, it switches back to the previous tag (migrations stay applied).
 
-Redeploy without a new commit: Actions → Deploy staging → **Run workflow** (choose branch `staging`). GitHub only shows this button once the workflow file is also on `main`, the default branch. Deploy logs are in the job output, and in Systems Manager → Run Command → Command history.
+Redeploy without a new commit: Actions → Deploy staging → **Run workflow** (choose branch `staging`). GitHub only shows this button once the workflow file is also on `main`, the default branch. Until then, use **Re-run all jobs** on the latest run.
+
+**Where to see a deploy in AWS**
+| Question | Where |
+|---|---|
+| What ran on the server, and its output? | Systems Manager → **Run Command → Command history** → `deploy <sha>` → instance → Output |
+| Which images exist? | ECR → `setelcourt` → Images (`<sha>` and `<sha>-web` per deploy) |
+| What's live right now? | On the server: `grep IMAGE_TAG .env` and `docker compose ps` |
+| Why did GitHub's sign-in fail? | CloudTrail → Event history → event name `AssumeRoleWithWebIdentity` |
 
 The manual steps below still work. Use them if Actions is down, or to roll back by hand.
 
@@ -412,6 +420,8 @@ None of these are ever committed. Each lives in the password manager, plus the p
 | Login popup keeps rejecting the right password (`x-cache: FunctionGeneratedResponse`, 401) | The function compared against the plain password | `expected` must be `"Basic " + base64("staging:<password>")`; then **Publish** |
 | `403 Forbidden` with `server: nginx` | CloudFront isn't sending `X-Origin-Verify`, or the value differs from `.env` | Add or fix the origin custom header; compare the fingerprints (section 7) |
 | 502 / 504 from CloudFront | Port 80 rule missing, or `web` down | Check the security group and `docker compose ps` |
+| Deploy job: `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity` | (a) The trust policy's `sub` doesn't match what GitHub sends. (b) A typo in the `AWS_DEPLOY_ROLE_ARN` variable: AWS says "not authorized" even when the role doesn't exist | CloudTrail → Event history → event name `AssumeRoleWithWebIdentity`. *userName* is the real `sub`; *Resources* shows the role ARN that was requested. Fix whichever is wrong, then **Re-run all jobs** |
+| IAM *Identity providers* page missing / "upgrade plan" | Free plan hides some console pages | Use the CLI (§4.8 step 1). Never upgrade |
 | ECR pull says `no basic auth credentials` | The ECR login token expired (12 hours) | Run the `aws ecr get-login-password … docker login …` line again |
 
 ---
@@ -420,10 +430,11 @@ None of these are ever committed. Each lives in the password manager, plus the p
 
 - [ ] Add the `X-Origin-Verify` header on the CloudFront origin and confirm the site loads
 - [ ] **Rotate** the origin secret and the Basic Auth password (both were exposed in a chat)
-- [ ] Elastic IP for the instance, then update the CloudFront origin domain (the public IP changes on stop/start)
+- [x] Elastic IP for the instance, then update the CloudFront origin domain (the public IP changes on stop/start)
 - [ ] SES: verify the sender email, switch `MAIL_MAILER=ses`
 - [x] `deploy/.env.example`: change `AWS_DEFAULT_REGION` to `ap-southeast-2`
 - [ ] CloudWatch alarm (status check → recover) + SNS email
+- [ ] **Before any real data:** backups (Data Lifecycle Manager daily EBS snapshots, and/or nightly `mysqldump` to S3), and turn off *DeleteOnTermination* on the root volume. Today MySQL lives only on the instance's EBS disk, and terminating the instance deletes it.
 - [x] **CD:** `deploy-staging.yml` (GitHub OIDC → build → ECR → SSM runs `deploy.sh`), `deploy/deploy.sh` with health check and rollback
 - [ ] **CI:** `ci.yml` (Pint, PHPUnit, Vite build) on pull requests, CODEOWNERS
 - [ ] Branch protection on `staging` and `main` (Nazmi)
