@@ -1,0 +1,131 @@
+# Every push to `staging`: build both images, push them to ECR, then have the
+# staging server run deploy/deploy.sh through SSM. No AWS keys are stored in
+# GitHub: the job signs in with OIDC and assumes the role in vars.AWS_DEPLOY_ROLE_ARN.
+name: Deploy staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:          # "Run workflow" button: redeploy the branch head
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false   # never kill a deploy halfway; queue the next one
+
+permissions:
+  id-token: write             # needed for OIDC
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPOSITORY: setelcourt
+  INSTANCE_NAME: setelcourt-staging
+  STACK_DIR: /srv/setelcourt/staging
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        run: echo "tag=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tags are immutable, so a re-run for the same commit must not push again.
+      - id: exists
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          for t in "$TAG" "$TAG-web"; do
+            if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
+                 --image-ids imageTag="$t" >/dev/null 2>&1; then
+              echo "$t already in ECR; skipping its build"
+              [ "$t" = "$TAG" ] && echo "app=true" >> "$GITHUB_OUTPUT" || echo "web=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push app
+        if: steps.exists.outputs.app != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/prod/Dockerfile
+          target: app
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push web
+        if: steps.exists.outputs.web != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/prod/Dockerfile
+          target: web
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }}-web
+          cache-from: type=gha
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Run deploy.sh on the server
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+        run: |
+          INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$INSTANCE_NAME" "Name=instance-state-name,Values=running" \
+            --query 'Reservations[0].Instances[0].InstanceId' --output text)
+          [ "$INSTANCE_ID" != "None" ] || { echo "No running instance named $INSTANCE_NAME"; exit 1; }
+          echo "Instance: $INSTANCE_ID  Tag: $TAG"
+
+          # compose.yaml and deploy.sh come from the same commit as the images
+          PARAMS=$(jq -n --arg dir "$STACK_DIR" --arg raw "$RAW" --arg tag "$TAG" '{commands: [
+            "set -eu",
+            "cd \($dir)",
+            "curl -fsSL \($raw)/deploy/compose.yaml -o compose.yaml",
+            "curl -fsSL \($raw)/deploy/deploy.sh -o deploy.sh",
+            "bash deploy.sh \($tag)"
+          ], executionTimeout: ["900"]}')
+
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy $TAG" \
+            --parameters "$PARAMS" \
+            --query Command.CommandId --output text)
+          echo "SSM command: $CMD_ID"
+
+          # Poll up to 15 minutes (the built-in waiter gives up after 100s)
+          for _ in $(seq 1 90); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+                       --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Pending|InProgress|Delayed) sleep 10 ;; *) break ;; esac
+          done
+
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          echo "Status: $STATUS"
+          [ "$STATUS" = "Success" ]
