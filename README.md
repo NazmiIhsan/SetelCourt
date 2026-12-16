@@ -54,6 +54,35 @@ php artisan schedule:work
 php artisan test
 ```
 
+## Recommended for development: `composer dev` + MySQL in Docker
+
+The quick start uses SQLite, but staging and production run **MySQL 8.4**. Develop against the same engine, so a migration or query that works on your machine also works on the server. PHP still runs directly on your Mac (fast, with live reload); only MySQL runs in Docker.
+
+Needs Docker Desktop. Create the shared network once if you haven't: `docker network create projects`.
+
+```bash
+docker compose up -d db          # MySQL 8.4 on 127.0.0.1:3307
+```
+
+In `.env`:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3307
+DB_DATABASE=setelcourt
+DB_USERNAME=setelcourt
+DB_PASSWORD=setelcourt-local
+```
+
+```bash
+php artisan migrate --seed
+php artisan db:seed --class=DemoSeeder     # optional demo data
+composer dev
+```
+
+To browse the data in TablePlus (or any MySQL client), connect to `127.0.0.1`, port `3307`, user `setelcourt`, password `setelcourt-local`. These are local-only credentials: the port is only reachable from your own machine.
+
 ## Run with Docker
 
 Uses a shared external `projects` network with [nginx-proxy](https://github.com/nginx-proxy/nginx-proxy) and Mailpit (create it once with `docker network create projects` if you don't have it).
@@ -70,7 +99,7 @@ docker compose up -d --build
 docker compose exec app php artisan db:seed --class=DemoSeeder
 ```
 
-Open http://localhost:8088, or http://setelcourt.test after adding `127.0.0.1 setelcourt.test` to `/etc/hosts`. It starts the web app, a queue worker, the scheduler and MariaDB. Emails appear in Mailpit. Re-run `npm run build` after changing views or CSS. This setup is for local development only.
+Open http://localhost:8088, or http://setelcourt.test after adding `127.0.0.1 setelcourt.test` to `/etc/hosts`. It starts the web app, a queue worker, the scheduler and MySQL 8.4. (Until December 2026 this used MariaDB. The MySQL data lives in a new volume, so the database starts empty and is migrated and seeded on first start. The old volume can be removed with `docker volume rm setelcourt_db`.) Emails appear in Mailpit. Re-run `npm run build` after changing views or CSS. This setup is for local development only.
 
 ## How it works
 
